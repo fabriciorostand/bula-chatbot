@@ -4,12 +4,15 @@ CREATE TABLE chats (
 );
 
 CREATE TABLE spring_ai_chat_memory (
-    sequence_id BIGSERIAL PRIMARY KEY,
+    sequence_id BIGINT NOT NULL,
     conversation_id VARCHAR(36) NOT NULL,
     content TEXT NOT NULL,
     type VARCHAR(10) NOT NULL CHECK (type IN ('USER', 'ASSISTANT', 'SYSTEM', 'TOOL')),
-    "timestamp" TIMESTAMP NOT NULL
+    "timestamp" TIMESTAMP NOT NULL,
+    PRIMARY KEY (conversation_id, sequence_id)
 );
+
+CREATE INDEX idx_chat_memory_conv_seq ON spring_ai_chat_memory (conversation_id, sequence_id);
 
 CREATE FUNCTION delete_chat_memory() RETURNS TRIGGER AS $$
 BEGIN
@@ -26,5 +29,3 @@ AFTER DELETE ON chats
 REFERENCING OLD TABLE AS deleted_chats
 FOR EACH STATEMENT
 EXECUTE FUNCTION delete_chat_memory();
-
-CREATE INDEX idx_chat_memory_conv_seq ON spring_ai_chat_memory (conversation_id, sequence_id);
