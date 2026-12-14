@@ -121,7 +121,6 @@ function App() {
     return chatId
   }, [])
 
-  // Recupera (ou cria) o chat e carrega o histórico ao abrir a página.
   useEffect(() => {
     let cancelled = false
 
@@ -148,7 +147,6 @@ function App() {
           )
         } catch (error) {
           if (cancelled) return
-          // Chat salvo não existe mais no servidor: começa um novo.
           if (error instanceof ApiError && error.status === 404) {
             chatIdRef.current = null
             localStorage.removeItem(CHAT_ID_STORAGE_KEY)
@@ -176,12 +174,16 @@ function App() {
     }
   }, [ensureChat])
 
-  // Cresce o campo de texto conforme o usuário digita (até um limite).
   useEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return
     textarea.style.height = 'auto'
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 200)}px`
+    const minHeight =
+      Number.parseFloat(window.getComputedStyle(textarea).minHeight) || 0
+    textarea.style.height = `${Math.min(
+      Math.max(textarea.scrollHeight, minHeight),
+      200,
+    )}px`
   }, [input])
 
   const appendToAssistantMessage = useCallback(
@@ -258,7 +260,6 @@ function App() {
         try {
           await streamAssistantReply(chatId, text, assistantMessage.id)
         } catch (error) {
-          // Chat salvo pode ter sido removido do servidor: cria um novo e retenta uma vez.
           if (error instanceof ApiError && error.status === 404) {
             chatIdRef.current = null
             localStorage.removeItem(CHAT_ID_STORAGE_KEY)
@@ -360,7 +361,7 @@ function App() {
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Escreva sua mensagem..."
-                rows={3}
+                rows={1}
                 disabled={isLoadingHistory}
                 autoComplete="off"
               />

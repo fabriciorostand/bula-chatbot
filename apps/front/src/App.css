@@ -302,7 +302,7 @@
 
 .composer-form {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 10px;
 }
 
@@ -329,7 +329,7 @@
   min-height: 72px;
   max-height: 200px;
   margin: 0;
-  padding: 0;
+  padding: 24px 0 0;
   border: 0;
   outline: none;
   resize: none;
@@ -353,7 +353,6 @@
   flex: none;
   width: 44px;
   height: 44px;
-  margin-bottom: 8px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -426,14 +425,14 @@
   }
 
   .composer-field textarea {
-    min-height: 56px;
+    min-height: 72px;
+    padding-top: 24px;
     font-size: 16px;
   }
 
   .send-button {
     width: 40px;
     height: 40px;
-    margin-bottom: 6px;
   }
 
   .disclaimer,
