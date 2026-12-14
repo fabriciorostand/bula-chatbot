@@ -1,37 +1,27 @@
 package com.chatbot.bula.domains.chat;
 
 import com.chatbot.bula.domains.chat.dtos.CreateChatResponse;
-import com.chatbot.bula.domains.chat.dtos.MessageRequest;
-import com.chatbot.bula.domains.chat.dtos.MessageResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import reactor.core.publisher.Flux;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ChatService {
 
-    private final ChatClient chatClient;
+    private final ChatRepository chatRepository;
 
     public CreateChatResponse createChat() {
-        UUID chatId = UUID.randomUUID();
-        return new CreateChatResponse(chatId, Instant.now());
+        ChatEntity saved = chatRepository.save(new ChatEntity());
+        return new CreateChatResponse(saved.getId(), saved.getCreatedAt());
     }
 
-    public Flux<MessageResponse> streamResponse(UUID chatId, MessageRequest request) {
-        return chatClient.prompt()
-                .user(request.message() + " /no_think")
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, chatId.toString()))
-                .stream()
-                .content()
-                .map(token -> new MessageResponse(token, List.of(), false))
-                .concatWithValues(new MessageResponse("", List.of(), true));
+    public ChatEntity findEntityById(UUID chatId) {
+        return chatRepository.findById(chatId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chat não encontrado"));
     }
 
 }

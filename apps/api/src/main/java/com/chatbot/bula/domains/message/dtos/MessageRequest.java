@@ -1,4 +1,4 @@
-package com.chatbot.bula.domains.chat.dtos;
+package com.chatbot.bula.domains.message.dtos;
 
 import jakarta.validation.constraints.NotBlank;
 

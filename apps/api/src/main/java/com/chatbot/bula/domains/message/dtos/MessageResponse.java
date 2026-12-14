@@ -1,4 +1,4 @@
-package com.chatbot.bula.domains.chat.dtos;
+package com.chatbot.bula.domains.message.dtos;
 
 import java.util.List;
 

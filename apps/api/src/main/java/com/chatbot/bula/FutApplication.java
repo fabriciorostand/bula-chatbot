@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class BulaApplication {
+public class FutApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(BulaApplication.class, args);
+		SpringApplication.run(FutApplication.class, args);
 	}
 
 }
