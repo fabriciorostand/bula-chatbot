@@ -22,6 +22,8 @@ services:
   db:
     image: pgvector/pgvector:pg17
     restart: always
+    ports:
+      - "5433:5432"
     environment:
       POSTGRES_DB: fut-db
       POSTGRES_USER: root
