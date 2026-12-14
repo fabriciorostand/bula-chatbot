@@ -1,0 +1,39 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Front-end build output (Vite / React / TypeScript)
+dist/
+*.tsbuildinfo
+
+# Back-end build output (Java / Maven)
+target/
+**/.mvn/wrapper/maven-wrapper.jar
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Docker
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# IDEs and editors
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*~
