@@ -5,6 +5,7 @@ import com.chatbot.bula.domains.chat.dtos.MessageRequest;
 import com.chatbot.bula.domains.chat.dtos.MessageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -26,6 +27,7 @@ public class ChatService {
     public Flux<MessageResponse> streamResponse(UUID chatId, MessageRequest request) {
         return chatClient.prompt()
                 .user(request.message() + " /no_think")
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, chatId.toString()))
                 .stream()
                 .content()
                 .map(token -> new MessageResponse(token, List.of(), false))
