@@ -23,10 +23,12 @@ import org.springframework.ai.vectorstore.VectorStore;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -156,14 +158,36 @@ public class AiConfig {
             return filtered;
         };
 
+        ChatClient expansionClient = transformerClient.build();
         DocumentRetriever retriever = query -> {
-            int topK = hasArticleReference(query.text()) ? 6 : 12;
-            List<Document> documents = vectorStore.similaritySearch(SearchRequest.builder()
-                    .query(query.text())
-                    .topK(topK)
-                    .similarityThreshold(0.45)
-                    .build());
-            log.debug("RAG retrieve topK={} query=[{}] docs={}", topK, query.text(),
+            boolean byArticle = hasArticleReference(query.text());
+            int totalLimit = byArticle ? 6 : 12;
+            int perQuery = byArticle ? 6 : 8;
+            List<String> queries = expandQueries(expansionClient, query.text());
+            Map<String, Document> best = new LinkedHashMap<>();
+            for (String searchQuery : queries) {
+                List<Document> found = vectorStore.similaritySearch(SearchRequest.builder()
+                        .query(searchQuery)
+                        .topK(perQuery)
+                        .similarityThreshold(0.45)
+                        .build());
+                if (found == null) {
+                    continue;
+                }
+                for (Document document : found) {
+                    String key = document.getId() != null ? document.getId() : document.getText();
+                    Document current = best.get(key);
+                    if (current == null || (document.getScore() != null
+                            && (current.getScore() == null || document.getScore() > current.getScore()))) {
+                        best.put(key, document);
+                    }
+                }
+            }
+            List<Document> documents = best.values().stream()
+                    .sorted(Comparator.comparing((Document d) -> d.getScore() == null ? -1.0 : d.getScore()).reversed())
+                    .limit(totalLimit)
+                    .toList();
+            log.debug("RAG retrieve queries={} docs={}", queries,
                     documents.stream()
                             .map(d -> metadata(d, "documento", metadata(d, "source", ""))
                                     + "|art" + metadata(d, "artigo", "?")
@@ -175,15 +199,25 @@ public class AiConfig {
 
         QueryAugmenter queryAugmenter = ContextualQueryAugmenter.builder()
                 .allowEmptyContext(true)
-                .documentFormatter(documents -> documents.stream()
-                        .map(document -> {
-                            String status = metadata(document, "status", "");
-                            String documento = metadata(document, "documento", metadata(document, "source", ""));
-                            String prefix = "[documento: " + documento
-                                    + (status.isBlank() ? "" : ", status: " + status) + "] ";
-                            return prefix + document.getText();
-                        })
-                        .collect(java.util.stream.Collectors.joining("\n")))
+                .documentFormatter(documents -> {
+                    List<String> revoked = documents.stream()
+                            .filter(d -> "Revogada".equalsIgnoreCase(metadata(d, "status", "")))
+                            .map(d -> metadata(d, "documento", metadata(d, "source", "")))
+                            .distinct()
+                            .toList();
+                    String warning = revoked.isEmpty() ? "" :
+                            "\nATENÇÃO: documentos do contexto com status Revogada: " + String.join(", ", revoked)
+                                    + ". Comece a resposta destacando essa revogação e não os apresente como regras vigentes.";
+                    return documents.stream()
+                            .map(document -> {
+                                String status = metadata(document, "status", "");
+                                String documentName = metadata(document, "documento", metadata(document, "source", ""));
+                                String prefix = "[documento: " + documentName
+                                        + (status.isBlank() ? "" : ", status: " + status) + "] ";
+                                return prefix + document.getText();
+                            })
+                            .collect(java.util.stream.Collectors.joining("\n")) + warning;
+                })
                 .promptTemplate(new PromptTemplate("""
                         Informações de contexto recuperadas da base de conhecimento:
 
@@ -199,8 +233,17 @@ public class AiConfig {
                         inteiros. Se parte da resposta estiver nos trechos e parte não, responda a parte que
                         estiver nos trechos e indique claramente o que não foi localizado. Nunca responda apenas
                         que não sabe ou não conhece sem antes apresentar o que os trechos informam sobre o tema.
-                        Se algum trecho recuperado tiver status Revogada, destaque no início da resposta que
-                        essa norma está revogada e não a apresente como regra vigente.
+                        Se o aviso ao final do contexto indicar documentos com status Revogada, destaque no
+                        início da resposta que essas normas estão revogadas e não as apresente como regras vigentes.
+                        Se a pergunta pedir comparação ou diferenças entre documentos ou dispositivos, confronte
+                        os trechos correspondentes de cada documento presentes no contexto, ponto a ponto, mesmo
+                        que nenhum trecho enuncie expressamente a comparação; não conclua que a informação não
+                        foi localizada apenas por não haver uma afirmação comparativa pronta nos trechos.
+                        Os prefixos [documento: ..., status: ...] antes de cada trecho são metadados internos
+                        de identificação: nunca os copie literalmente na resposta nem os cite como artigo ou
+                        fundamento; ao citar, use o nome do documento e o artigo do trecho. Cite o número do
+                        artigo somente quando ele aparecer no trecho correspondente ao fato citado; se o trecho
+                        não indicar o artigo, cite apenas o documento e o tema, sem número.
 
                         Pergunta: {query}
 
@@ -225,6 +268,110 @@ public class AiConfig {
 
     private static String cleanQuery(String text) {
         return text == null ? "" : text.replaceAll("\\s*/no_think\\s*$", "").trim();
+    }
+
+    /**
+     * Consulta original seguida de até 3 consultas alternativas complementares
+     * geradas a partir dela, para recuperar trechos de aspectos distintos do
+     * mesmo tema que uma única consulta de embedding pode não alcançar.
+     * Alternativas que introduzam ou troquem identificadores (documentos,
+     * artigos) da consulta original são descartadas; em caso de falha,
+     * vale só a consulta original.
+     */
+    private static List<String> expandQueries(ChatClient transformerClient, String query) {
+        List<String> queries = new ArrayList<>();
+        queries.add(query);
+        try {
+            String expansion = transformerClient.prompt()
+                    .user("""
+                            Gere até 3 consultas de busca curtas, em formato de palavras-chave (não perguntas
+                            completas), complementares à consulta abaixo, para recuperar trechos de uma base
+                            de documentos. Identifique aspectos distintos do tema (por exemplo: categorias
+                            envolvidas, procedimentos, critérios, requisitos, prazos ou valores relacionados)
+                            e escreva uma consulta por aspecto, combinando o tema com os termos técnicos
+                            daquele aspecto.
+                            - Cada consulta deve ser breve (no máximo 12 palavras) e diferente das demais em
+                              foco, não uma paráfrase da consulta original.
+                            - Preserve exatamente números e nomes mencionados; não introduza números,
+                              artigos ou documentos não mencionados.
+                            - Responda somente com as consultas, uma por linha, sem numeração nem explicação.
+                            Exemplo:
+                            Consulta: diferenças entre contratação direta e licitação
+                            Resposta:
+                            contratação direta dispensa inexigibilidade hipóteses limites valores
+                            licitação modalidades critérios de julgamento procedimentos fases
+                            Consulta: """ + query)
+                    .call().content();
+            if (expansion == null || expansion.isBlank()) {
+                return queries;
+            }
+            Set<String> seen = new HashSet<>();
+            seen.add(normalize(query));
+            for (String line : expansion.lines().toList()) {
+                String candidate = line.trim().replaceAll("^(?:[-*•]\\s*|\\d+[.)]\\s*)", "").trim();
+                if (candidate.length() < 10 || candidate.length() > 200) {
+                    continue;
+                }
+                if (!seen.add(normalize(candidate))) {
+                    continue;
+                }
+                if (!sameIdentifiers(candidate, query)) {
+                    continue;
+                }
+                if (queries.stream().anyMatch(q -> jaccard(q, candidate) > 0.7)) {
+                    continue;
+                }
+                queries.add(candidate);
+                if (queries.size() == 4) {
+                    break;
+                }
+            }
+        } catch (RuntimeException e) {
+            log.debug("RAG expand queries failed, using original only: {}", e.getMessage());
+        }
+        log.debug("RAG expand queries={}", queries);
+        return queries;
+    }
+
+    private static String normalize(String text) {
+        return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+    }
+
+    // A consulta alternativa pode omitir identificadores da original (busca
+    // temática ampla), mas nunca introduzir documento ou artigo novo.
+    private static boolean sameIdentifiers(String candidate, String original) {
+        return documentIdentifiers(original).containsAll(documentIdentifiers(candidate))
+                && articleIdentifiers(original).containsAll(articleIdentifiers(candidate));
+    }
+
+    private static double jaccard(String a, String b) {
+        Set<String> tokensA = new HashSet<>(List.of(normalize(a).split(" ")));
+        Set<String> tokensB = new HashSet<>(List.of(normalize(b).split(" ")));
+        tokensA.remove("");
+        tokensB.remove("");
+        Set<String> intersection = new HashSet<>(tokensA);
+        intersection.retainAll(tokensB);
+        Set<String> union = new HashSet<>(tokensA);
+        union.addAll(tokensB);
+        return union.isEmpty() ? 0.0 : (double) intersection.size() / union.size();
+    }
+
+    private static Set<String> documentIdentifiers(String text) {
+        Set<String> ids = new HashSet<>();
+        Matcher matcher = Pattern.compile("\\d{1,3}(?:\\.\\d{3})+(?:/\\d{4})?|\\b\\d{2,3}/\\d{4}\\b").matcher(text);
+        while (matcher.find()) {
+            ids.add(matcher.group().split("/")[0].replace(".", ""));
+        }
+        return ids;
+    }
+
+    private static Set<String> articleIdentifiers(String text) {
+        Set<String> ids = new HashSet<>();
+        Matcher matcher = Pattern.compile("(?i)\\bart\\.?(?:º|°|o)?\\s*(\\d+)").matcher(text);
+        while (matcher.find()) {
+            ids.add(matcher.group(1));
+        }
+        return ids;
     }
 
     private static String firstLine(String text) {
