@@ -27,6 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,22 +65,25 @@ public class AiConfig {
                 .chatClientBuilder(transformerClient)
                 .promptTemplate(new PromptTemplate("""
                         A partir do histórico da conversa e da pergunta atual de acompanhamento, reescreva uma
-                        consulta autônoma, completa e específica para buscar na Lei nº 14.133/2021 e na
-                        Instrução Normativa SEGES/ME nº 67/2021.
+                        consulta autônoma, completa e específica para buscar nos documentos da base de
+                        conhecimento (leis e instruções normativas federais sobre licitações).
+                        - Nunca troque o número da lei, da instrução normativa ou do artigo mencionado na
+                          pergunta atual por outro; se ela citar um documento específico (número no formato
+                          1.234/5678), mantenha exatamente esse número na consulta.
                         - Resolva pronomes e referências ao histórico (ela, dela, isso, esse) pelo assunto do histórico.
                         - Responda somente com a consulta reescrita, em uma única linha, sem explicação e sem repetir estas instruções.
-                        - Inclua norma, artigo e termos técnicos úteis à busca; se a pergunta envolver processo,
-                          procedimento ou etapas, inclua: procedimento, instrução, divulgação, proposta, lances,
-                          julgamento, habilitação, adjudicação, homologação.
-                        - Se o histórico não alterar a pergunta, reescreva-a mantendo o sentido, acrescentando a
-                          Lei nº 14.133/2021 quando ajudar.
+                        - Inclua norma, artigo e termos técnicos úteis à busca, incluindo os termos da pergunta
+                          atual e do histórico quando ajudarem a busca.
+                        - Se o histórico não alterar a pergunta, reescreva-a mantendo o sentido e os números
+                          citados, acrescentando termos técnicos quando ajudarem; não acrescente documento
+                          diferente do citado na pergunta atual.
 
                         Exemplo:
                         Histórico:
-                        USER: O que é uma dispensa eletrônica?
-                        ASSISTANT: É a contratação direta na forma eletrônica, nos termos da Lei nº 14.133/2021.
-                        Pergunta atual: Como o processo dela ocorre? Já que não é uma licitação tradicional
-                        Consulta autônoma: procedimento da dispensa de licitação na forma eletrônica Lei nº 14.133/2021 Instrução Normativa SEGES/ME nº 67/2021 etapas instrução divulgação proposta lances julgamento habilitação adjudicação homologação
+                        USER: Qual é o prazo de validade das propostas?
+                        ASSISTANT: O prazo consta do instrumento convocatório e vale para todos os participantes.
+                        Pergunta atual: Ele pode ser prorrogado?
+                        Consulta autônoma: prazo de validade das propostas prorrogação instrumento convocatório
 
                         Histórico da conversa:
                         {history}
@@ -93,7 +98,7 @@ public class AiConfig {
             Query compressed = compression.transform(
                     query.mutate().text(cleanQuery(query.text())).build());
             String candidate = firstLine(compressed.text());
-            if (isUsableRewrite(candidate)) {
+            if (isUsableRewrite(candidate, cleanQuery(query.text()))) {
                 log.debug("RAG rewrite historySize={} candidate=[{}]", query.history().size(), candidate);
                 return query.mutate().text(candidate).build();
             }
@@ -104,7 +109,7 @@ public class AiConfig {
         };
 
         DocumentPostProcessor articleFilter = (query, documents) -> {
-            if (documents.size() < 3 || needsBroaderContext(query.text())) {
+            if (documents.size() < 3 || !hasArticleReference(query.text())) {
                 return documents;
             }
             Map<String, List<Document>> groups = new LinkedHashMap<>();
@@ -152,7 +157,7 @@ public class AiConfig {
         };
 
         DocumentRetriever retriever = query -> {
-            int topK = needsBroaderContext(query.text()) ? 12 : 6;
+            int topK = hasArticleReference(query.text()) ? 6 : 12;
             List<Document> documents = vectorStore.similaritySearch(SearchRequest.builder()
                     .query(query.text())
                     .topK(topK)
@@ -170,8 +175,17 @@ public class AiConfig {
 
         QueryAugmenter queryAugmenter = ContextualQueryAugmenter.builder()
                 .allowEmptyContext(true)
+                .documentFormatter(documents -> documents.stream()
+                        .map(document -> {
+                            String status = metadata(document, "status", "");
+                            String documento = metadata(document, "documento", metadata(document, "source", ""));
+                            String prefix = "[documento: " + documento
+                                    + (status.isBlank() ? "" : ", status: " + status) + "] ";
+                            return prefix + document.getText();
+                        })
+                        .collect(java.util.stream.Collectors.joining("\n")))
                 .promptTemplate(new PromptTemplate("""
-                        Informações de contexto recuperadas da base (Lei nº 14.133/2021 e documentos correlatos):
+                        Informações de contexto recuperadas da base de conhecimento:
 
                         ---------------------
                         {context}
@@ -185,6 +199,8 @@ public class AiConfig {
                         inteiros. Se parte da resposta estiver nos trechos e parte não, responda a parte que
                         estiver nos trechos e indique claramente o que não foi localizado. Nunca responda apenas
                         que não sabe ou não conhece sem antes apresentar o que os trechos informam sobre o tema.
+                        Se algum trecho recuperado tiver status Revogada, destaque no início da resposta que
+                        essa norma está revogada e não a apresente como regra vigente.
 
                         Pergunta: {query}
 
@@ -227,13 +243,13 @@ public class AiConfig {
                 .orElse("");
     }
 
-    private static boolean isUsableRewrite(String candidate) {
+    private static boolean isUsableRewrite(String candidate, String original) {
         if (candidate == null || candidate.length() < 15 || candidate.length() > 300
                 || candidate.endsWith(":")) {
             return false;
         }
         String lower = candidate.toLowerCase(Locale.ROOT);
-        return !lower.contains("consulta original")
+        boolean usable = !lower.contains("consulta original")
                 && !lower.contains("não incluía")
                 && !lower.contains("não estava relacionada")
                 && !lower.contains("seria:")
@@ -242,6 +258,28 @@ public class AiConfig {
                 && !lower.contains("pergunta atual")
                 && !lower.contains("{history}")
                 && !lower.contains("{query}");
+        return usable && preservesIdentifiers(candidate, original);
+    }
+
+    private static boolean preservesIdentifiers(String candidate, String original) {
+        String compactCandidate = candidate.toLowerCase(Locale.ROOT).replaceAll("[\\s.]", "");
+        Matcher ids = Pattern.compile("\\d{1,3}(?:\\.\\d{3})+(?:/\\d{4})?|\\b\\d{2,3}/\\d{4}\\b")
+                .matcher(original);
+        while (ids.find()) {
+            String base = ids.group().split("/")[0].replace(".", "");
+            if (!compactCandidate.contains(base)) {
+                return false;
+            }
+        }
+        Matcher articles = Pattern.compile("(?i)\\bart\\.?(?:º|°|o)?\\s*(\\d+)").matcher(original);
+        while (articles.find()) {
+            String article = articles.group(1);
+            if (!Pattern.compile("(?i)(?:art\\.?(?:º|°|o)?\\s*|artigo\\s*)" + article + "\\b")
+                    .matcher(candidate).find()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String contextualFallback(Query query) {
@@ -265,21 +303,9 @@ public class AiConfig {
         return current;
     }
 
-    private static boolean needsBroaderContext(String text) {
-        if (text == null || text.isBlank()) {
-            return false;
-        }
-        String lower = text.toLowerCase(Locale.ROOT);
-        return lower.contains("processo")
-                || lower.contains("procedimento")
-                || lower.contains("etapa")
-                || lower.contains("fase")
-                || lower.contains("diferença")
-                || lower.contains("diferenca")
-                || lower.contains("compar")
-                || lower.contains("como ocorre")
-                || lower.contains("como funciona")
-                || lower.contains("passos");
+    private static boolean hasArticleReference(String text) {
+        return text != null && Pattern.compile("(?i)\\b(?:art\\.?(?:º|°|o)?\\s*\\d+|artigo\\s*\\d+)")
+                .matcher(text).find();
     }
 
     private static String metadata(Document document, String key, String standard) {
