@@ -2,9 +2,11 @@ package com.chatbot.bula.domains.message;
 
 import com.chatbot.bula.domains.chat.ChatEntity;
 import com.chatbot.bula.domains.chat.ChatService;
+import com.chatbot.bula.domains.message.dtos.FirstMessageResult;
 import com.chatbot.bula.domains.message.dtos.MessageRequest;
 import com.chatbot.bula.domains.message.dtos.MessageResponse;
 import com.chatbot.bula.domains.message.dtos.MessageHistoryResponse;
+import com.chatbot.bula.mappers.MessageMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -14,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,48 +26,62 @@ public class MessageService {
     private final ChatClient chatClient;
     private final ChatService chatService;
     private final MessageRepository messageRepository;
+    private final MessageMapper messageMapper;
 
     public Flux<MessageResponse> sendMessage(UUID chatId, MessageRequest request) {
-        ChatEntity chat = chatService.findEntityById(chatId);
+        ChatEntity chat = chatService.findById(chatId);
 
         saveMessage(chat, MessageSender.USER, request.message());
 
-        StringBuilder fullAssistantResponse = new StringBuilder();
+        return askAssistant(chat, request.message());
+    }
 
-        return chatClient.prompt()
-                .user(request.message() + " /no_think")
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatId.toString()))
+    public FirstMessageResult sendFirstMessage(MessageRequest request) {
+        String title = chatService.generateTitle(request.message());
+        ChatEntity chat = chatService.save(title);
+
+        saveMessage(chat, MessageSender.USER, request.message());
+
+        Flux<MessageResponse> stream = askAssistant(chat, request.message());
+
+        return new FirstMessageResult(chat.getId(), stream);
+    }
+
+    private Flux<MessageResponse> askAssistant(ChatEntity chat, String userMessage) {
+        Flux<String> tokens = chatClient.prompt()
+                .user(userMessage)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chat.getId().toString()))
                 .stream()
-                .content()
-                .doOnNext(fullAssistantResponse::append)
-                .doOnComplete(() -> {
-                    if (!fullAssistantResponse.isEmpty()) {
-                        saveMessage(chat, MessageSender.ASSISTANT, fullAssistantResponse.toString());
-                    }
-                })
+                .content();
+
+        StringBuilder reply = new StringBuilder();
+
+        return tokens
+                .doOnNext(reply::append)
+                .doOnComplete(() ->  saveAssistantAnswer(chat, reply))
                 .map(token -> new MessageResponse(token, List.of(), false))
                 .concatWithValues(new MessageResponse("", List.of(), true));
     }
 
+    private void saveAssistantAnswer(ChatEntity chat, StringBuilder reply) {
+        if (reply.isEmpty()) {
+            return;
+        }
+
+        saveMessage(chat, MessageSender.ASSISTANT, reply.toString());
+    }
+
     @Transactional(readOnly = true)
     public Page<MessageHistoryResponse> getHistoryByChat(UUID chatId, Pageable pageable) {
-        chatService.findEntityById(chatId);
+        chatService.findById(chatId);
 
         return messageRepository.findAllByChatId(chatId, pageable)
-                .map(m -> new MessageHistoryResponse(
-                        m.getId(),
-                        m.getSender(),
-                        m.getContent(),
-                        m.getSentAt()
-                ));
+                .map(messageMapper::toResponse);
     }
 
     private void saveMessage(ChatEntity chat, MessageSender sender, String content) {
-        MessageEntity entity = new MessageEntity();
-        entity.setChat(chat);
-        entity.setSender(sender);
-        entity.setContent(content);
-        entity.setSentAt(Instant.now());
+        MessageEntity entity = messageMapper.toEntity(chat, sender, content);
+
         messageRepository.save(entity);
     }
 

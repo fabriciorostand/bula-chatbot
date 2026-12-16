@@ -1,6 +1,8 @@
 package com.chatbot.bula.domains.chat;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,6 +23,10 @@ public class ChatEntity {
     @UuidGenerator
     @EqualsAndHashCode.Include
     private UUID id;
+
+    @Column(name = "title", nullable = false)
+    @Size(max = 80)
+    private String title;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

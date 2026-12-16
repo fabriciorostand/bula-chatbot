@@ -1,0 +1,5 @@
+ALTER TABLE chats
+    ADD COLUMN title VARCHAR(80);
+
+ALTER TABLE chats
+    ALTER COLUMN title SET NOT NULL;

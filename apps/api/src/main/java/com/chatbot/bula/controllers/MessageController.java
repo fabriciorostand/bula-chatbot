@@ -1,6 +1,7 @@
 package com.chatbot.bula.controllers;
 
 import com.chatbot.bula.domains.message.MessageService;
+import com.chatbot.bula.domains.message.dtos.FirstMessageResult;
 import com.chatbot.bula.domains.message.dtos.MessageRequest;
 import com.chatbot.bula.domains.message.dtos.MessageResponse;
 import com.chatbot.bula.domains.message.dtos.MessageHistoryResponse;
@@ -18,22 +19,34 @@ import reactor.core.publisher.Flux;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/chats/{chatId}/messages")
+@RequestMapping("/api/chats")
 @RequiredArgsConstructor
 public class MessageController {
 
     private final MessageService messageService;
 
-    @PostMapping(produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PostMapping(value = "/first-message", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<Flux<MessageResponse>> sendFirstMessage(
+            @RequestBody @Valid MessageRequest request) {
+        FirstMessageResult result = messageService.sendFirstMessage(request);
+
+        return ResponseEntity.ok()
+                .header("X-Chat-Id", result.chatId().toString())
+                .body(result.stream());
+    }
+
+    @PostMapping(value = "/{chatId}/messages", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<MessageResponse> sendMessage(
             @PathVariable UUID chatId,
             @RequestBody @Valid MessageRequest request) {
         return messageService.sendMessage(chatId, request);
     }
 
-    @GetMapping
+    @GetMapping("/{chatId}/messages")
     public ResponseEntity<Page<MessageHistoryResponse>> getMessages(@PathVariable UUID chatId, @PageableDefault(size = 20, sort = "sentAt", direction = Sort.Direction.ASC) Pageable pageable) {
-        return ResponseEntity.ok(messageService.getHistoryByChat(chatId, pageable));
+        Page<MessageHistoryResponse> messages = messageService.getHistoryByChat(chatId, pageable);
+
+        return ResponseEntity.ok(messages);
     }
 
 }
