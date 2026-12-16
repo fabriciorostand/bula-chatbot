@@ -1,0 +1,92 @@
+package com.chatbot.bula.evals;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.ToDoubleFunction;
+
+public class EvalSummary {
+
+    private final List<EvalResult> results;
+
+    public EvalSummary(List<EvalResult> results) {
+        this.results = results;
+    }
+
+    public static String percent(double value) {
+        return String.format(Locale.ROOT, "%.0f%%", value * 100);
+    }
+
+    public int answers() {
+        return results.size();
+    }
+
+    public long passedAnswers() {
+        return results.stream()
+                .filter(EvalResult::passed)
+                .count();
+    }
+
+    public double passRate() {
+        return average(result -> result.passed() ? 1.0 : 0.0);
+    }
+
+    public double sourceRecall() {
+        return average(EvalResult::sourceRecall);
+    }
+
+    public double termCoverage() {
+        return average(EvalResult::termCoverage);
+    }
+
+    public double averageSeconds() {
+        return average(result -> result.elapsed().toMillis() / 1000.0);
+    }
+
+    public long consistentQuestions() {
+        return questionIds().stream()
+                .filter(id -> ofQuestion(id).passedAnswers() == ofQuestion(id).answers())
+                .count();
+    }
+
+    public List<String> questionIds() {
+        return results.stream()
+                .map(result -> result.evalCase().id())
+                .distinct()
+                .toList();
+    }
+
+    public List<String> types() {
+        return results.stream()
+                .map(result -> result.evalCase().type())
+                .distinct()
+                .toList();
+    }
+
+    public EvalSummary ofQuestion(String id) {
+        List<EvalResult> ofQuestion = results.stream()
+                .filter(result -> result.evalCase().id().equals(id))
+                .toList();
+
+        return new EvalSummary(ofQuestion);
+    }
+
+    public EvalSummary ofType(String type) {
+        List<EvalResult> ofType = results.stream()
+                .filter(result -> result.evalCase().type().equals(type))
+                .toList();
+
+        return new EvalSummary(ofType);
+    }
+
+    public List<EvalResult> results() {
+        return results;
+    }
+
+    private double average(ToDoubleFunction<EvalResult> metric) {
+        return results.stream()
+                .mapToDouble(metric)
+                .average()
+                .orElse(0.0);
+    }
+
+}

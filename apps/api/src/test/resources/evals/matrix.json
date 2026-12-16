@@ -1,0 +1,29 @@
+{
+  "repetitions": 3,
+  "models": ["qwen2.5:3b-instruct", "qwen3:4b-instruct", "gemma3:4b"],
+  "parameters": {
+    "rag.query-expansion-prompt": {
+      "expansao-atual": "classpath:prompts/query-expansion.st",
+      "expansao-exemplo": "classpath:evals/prompts/query-expansion-example.st"
+    },
+    "rag.retrieval.split-by-document": {
+      "por-documento": "true",
+      "busca-global": "false"
+    },
+    "rag.retrieval.total-limit": {
+      "12-trechos": "12",
+      "6-trechos": "6"
+    },
+    "rag.retrieval.max-expansions": {
+      "3-extras": "3",
+      "sem-extras": "0"
+    }
+  },
+  "redundancies": [
+    {
+      "when": "rag.retrieval.max-expansions",
+      "equals": "0",
+      "ignore": "rag.query-expansion-prompt"
+    }
+  ]
+}
