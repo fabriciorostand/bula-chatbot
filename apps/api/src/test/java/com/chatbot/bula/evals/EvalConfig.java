@@ -24,13 +24,13 @@ public record EvalConfig(
         return name().replaceAll("[^A-Za-z0-9.]+", "-");
     }
 
-    public String[] arguments() {
+    public List<String> arguments() {
         List<String> arguments = new ArrayList<>();
         arguments.add("--spring.ai.ollama.chat.options.model=" + model);
 
         properties.forEach((property, value) -> arguments.add("--" + property + "=" + value));
 
-        return arguments.toArray(String[]::new);
+        return arguments;
     }
 
 }

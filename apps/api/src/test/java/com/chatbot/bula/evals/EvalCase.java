@@ -1,6 +1,7 @@
 package com.chatbot.bula.evals;
 
 import java.util.List;
+import java.util.Map;
 
 public record EvalCase(
 
@@ -12,4 +13,17 @@ public record EvalCase(
         List<String> forbiddenTerms
 
 ) {
+
+    public Map<String, String> input() {
+        return Map.of("question", question);
+    }
+
+    public Map<String, List<String>> expectedOutput() {
+        return Map.of(
+                "expectedSources", expectedSources,
+                "expectedTerms", expectedTerms,
+                "forbiddenTerms", forbiddenTerms
+        );
+    }
+
 }

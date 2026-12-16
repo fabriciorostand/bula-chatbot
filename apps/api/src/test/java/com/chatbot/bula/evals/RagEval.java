@@ -21,25 +21,35 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 
 class RagEval {
 
     private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final Langfuse langfuse;
+
+    RagEval() throws IOException {
+        this.langfuse = new Langfuse();
+    }
 
     @Test
     void evaluate() throws Exception {
         EvalMatrix matrix = read(System.getProperty("eval.matrix", "evals/matrix.json"), new TypeReference<>() {});
         List<EvalCase> cases = read("evals/questions.json", new TypeReference<>() {});
         List<EvalConfig> configs = matrix.configs();
+        String datasetId = langfuse.publishDataset(cases);
 
-        Path directory = Path.of("target", "evals", LocalDateTime.now().format(FOLDER));
+        String execution = LocalDateTime.now().format(FOLDER);
+        Path directory = Path.of("target", "evals", execution);
         List<EvalReport> reports = new ArrayList<>();
 
         for (EvalConfig config : configs) {
-            EvalReport report = runConfig(config, cases, matrix.repetitions());
+            List<EvalExperiment> experiments = experimentsOf(execution, config, matrix.repetitions(), datasetId);
+            EvalReport report = runConfig(config, cases, experiments);
 
+            experiments.forEach(experiment -> langfuse.scoreRun(experiment, report.summary().ofRepetition(experiment.repetition())));
             report.write(directory);
             reports.add(report);
             new EvalRanking(reports).write(directory);
@@ -50,20 +60,25 @@ class RagEval {
         System.out.println("Ranking: " + directory.resolve("ranking.md").toAbsolutePath());
     }
 
-    private EvalReport runConfig(EvalConfig config, List<EvalCase> cases, int repetitions) throws Exception {
+    private List<EvalExperiment> experimentsOf(String execution, EvalConfig config, int repetitions, String datasetId) {
+        return IntStream.rangeClosed(1, repetitions)
+                .mapToObj(repetition -> new EvalExperiment(execution, config, repetition, datasetId))
+                .toList();
+    }
+
+    private EvalReport runConfig(EvalConfig config, List<EvalCase> cases, List<EvalExperiment> experiments) throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(parallelism());
 
         try (ConfigurableApplicationContext context = start(config)) {
-            EvalRunner runner = new EvalRunner(context);
-            runner.run(cases.get(0), 0);
+            EvalRunner runner = new EvalRunner(context, langfuse);
+            runner.warmUp(cases.get(0));
 
             Instant start = Instant.now();
             List<Future<EvalResult>> answers = new ArrayList<>();
 
             for (EvalCase evalCase : cases) {
-                for (int repetition = 1; repetition <= repetitions; repetition++) {
-                    int current = repetition;
-                    answers.add(executor.submit(() -> runner.run(evalCase, current)));
+                for (EvalExperiment experiment : experiments) {
+                    answers.add(executor.submit(() -> runner.run(evalCase, experiment)));
                 }
             }
 
@@ -90,10 +105,13 @@ class RagEval {
     }
 
     private ConfigurableApplicationContext start(EvalConfig config) {
-        return new SpringApplicationBuilder(FutApplication.class)
+        List<String> arguments = new ArrayList<>(config.arguments());
+        arguments.addAll(langfuse.tracingArguments());
+
+        return new SpringApplicationBuilder(FutApplication.class, LangfuseObservations.class)
                 .web(WebApplicationType.NONE)
                 .profiles("eval")
-                .run(config.arguments());
+                .run(arguments.toArray(String[]::new));
     }
 
     private <T> T read(String path, TypeReference<T> type) throws IOException {

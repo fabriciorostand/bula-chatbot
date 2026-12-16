@@ -70,6 +70,14 @@ public class EvalSummary {
         return new EvalSummary(ofQuestion);
     }
 
+    public EvalSummary ofRepetition(int repetition) {
+        List<EvalResult> ofRepetition = results.stream()
+                .filter(result -> result.repetition() == repetition)
+                .toList();
+
+        return new EvalSummary(ofRepetition);
+    }
+
     public EvalSummary ofType(String type) {
         List<EvalResult> ofType = results.stream()
                 .filter(result -> result.evalCase().type().equals(type))
