@@ -3,9 +3,20 @@ const API_BASE_URL = (
 ).replace(/\/$/, '')
 
 export const CHAT_ID_STORAGE_KEY = 'bula-chat-id'
+export const FAILED_MESSAGE_STORAGE_KEY = 'bula-failed-message'
 
-export interface CreateChatResponse {
+/** Status retornado pela API quando a geração do título da primeira mensagem falha. */
+export const TITLE_GENERATION_FAILED_STATUS = 502
+
+export interface FailedMessageDraft {
+  chatId: string | null
+  text: string
+  failedAt: number
+}
+
+export interface ChatResponse {
   chatId: string
+  title: string | null
   createdAt: string
 }
 
@@ -47,12 +58,32 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return (await response.json()) as T
 }
 
-/** Cria um novo chat no backend e retorna o chatId. */
-export async function createChat(): Promise<CreateChatResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/chats`, {
-    method: 'POST',
-  })
-  return handleResponse<CreateChatResponse>(response)
+/** Lista todos os chats, do mais recente ao mais antigo. */
+export async function listChats(): Promise<ChatResponse[]> {
+  const chats: ChatResponse[] = []
+  let page = 0
+  const size = 100
+
+  for (;;) {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+      sort: 'createdAt,desc',
+    })
+    const response = await fetch(`${API_BASE_URL}/api/chats?${params.toString()}`)
+    const data = await handleResponse<PageResponse<ChatResponse>>(response)
+    chats.push(...data.content)
+
+    const isLastPage =
+      data.last ??
+      (data.totalPages === undefined ||
+        page >= data.totalPages - 1 ||
+        data.content.length < size)
+    if (isLastPage) break
+    page += 1
+  }
+
+  return chats
 }
 
 /** Carrega todo o histórico paginado do chat, do mais antigo ao mais recente. */
@@ -85,32 +116,10 @@ export async function getChatHistory(chatId: string): Promise<MessageHistoryResp
   return messages
 }
 
-/**
- * Envia uma mensagem e consome o streaming (SSE) da resposta.
- * `onChunk` é chamado a cada evento recebido com o pedaço de texto (`content`).
- */
-export async function sendMessageStream(
-  chatId: string,
-  message: string,
+async function consumeMessageStream(
+  response: Response,
   onChunk: (chunk: MessageStreamChunk) => void,
-  signal?: AbortSignal,
 ): Promise<MessageStreamChunk[]> {
-  const response = await fetch(`${API_BASE_URL}/api/chats/${chatId}/messages`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
-    },
-    body: JSON.stringify({ message }),
-    signal,
-  })
-
-  if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      `A requisição falhou com status ${response.status}.`,
-    )
-  }
   if (!response.body) {
     throw new Error('O servidor não retornou o corpo da resposta.')
   }
@@ -158,4 +167,66 @@ export async function sendMessageStream(
   if (buffer.trim()) emitEvent(buffer)
 
   return received
+}
+
+async function throwIfResponseNotOk(response: Response): Promise<void> {
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      `A requisição falhou com status ${response.status}.`,
+    )
+  }
+}
+
+/**
+ * Envia uma mensagem para um chat existente e consome o streaming (SSE) da resposta.
+ * `onChunk` é chamado a cada evento recebido com o pedaço de texto (`content`).
+ */
+export async function sendMessageStream(
+  chatId: string,
+  message: string,
+  onChunk: (chunk: MessageStreamChunk) => void,
+  signal?: AbortSignal,
+): Promise<MessageStreamChunk[]> {
+  const response = await fetch(`${API_BASE_URL}/api/chats/${chatId}/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    },
+    body: JSON.stringify({ message }),
+    signal,
+  })
+
+  await throwIfResponseNotOk(response)
+  return consumeMessageStream(response, onChunk)
+}
+
+/**
+ * Envia a primeira mensagem de uma conversa ainda não criada: o backend gera o
+ * título, cria o chat e só então responde em streaming. O `chatId` do chat
+ * criado volta no cabeçalho `X-Chat-Id` e é avisado via `onChatCreated`.
+ */
+export async function sendFirstMessageStream(
+  message: string,
+  onChunk: (chunk: MessageStreamChunk) => void,
+  signal?: AbortSignal,
+  onChatCreated?: (chatId: string) => void,
+): Promise<MessageStreamChunk[]> {
+  const response = await fetch(`${API_BASE_URL}/api/chats/first-message`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    },
+    body: JSON.stringify({ message }),
+    signal,
+  })
+
+  await throwIfResponseNotOk(response)
+
+  const chatId = response.headers.get('X-Chat-Id')
+  if (chatId) onChatCreated?.(chatId)
+
+  return consumeMessageStream(response, onChunk)
 }
