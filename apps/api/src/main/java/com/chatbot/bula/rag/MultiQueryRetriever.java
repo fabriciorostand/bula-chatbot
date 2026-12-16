@@ -134,6 +134,7 @@ public class MultiQueryRetriever implements DocumentRetriever {
     private Stream<String> askAlternatives(String query) {
         return transformerChatClient.prompt()
                 .user(queryExpansionTemplate.render(Map.of("query", query)))
+                .advisors(advisors -> advisors.param(RagStep.PARAM, RagStep.EXPAND_SEARCH))
                 .call()
                 .content()
                 .lines()

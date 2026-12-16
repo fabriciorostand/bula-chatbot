@@ -2,6 +2,7 @@ package com.chatbot.bula.configs;
 
 import com.chatbot.bula.rag.CitationExtractor;
 import com.chatbot.bula.rag.MultiQueryRetriever;
+import com.chatbot.bula.rag.RagStep;
 import com.chatbot.bula.rag.RetrievalOrderJoiner;
 import com.chatbot.bula.rag.SourceFormatter;
 import org.springframework.ai.chat.client.ChatClient;
@@ -70,10 +71,12 @@ public class AiConfig {
 
         return builder
                 .defaultSystem(systemPrompt)
-                .defaultAdvisors(
-                        MessageChatMemoryAdvisor.builder(chatMemory).build(),
-                        ragAdvisor
-                )
+                .defaultAdvisors(advisors -> advisors
+                        .param(RagStep.PARAM, RagStep.ANSWER_QUESTION)
+                        .advisors(
+                                MessageChatMemoryAdvisor.builder(chatMemory).build(),
+                                ragAdvisor
+                        ))
                 .build();
     }
 
@@ -96,8 +99,11 @@ public class AiConfig {
 
     @Bean
     public CompressionQueryTransformer compressionQueryTransformer(ChatClient transformerChatClient) {
+        ChatClient.Builder rewriter = transformerChatClient.mutate()
+                .defaultAdvisors(advisors -> advisors.param(RagStep.PARAM, RagStep.REWRITE_QUESTION));
+
         return CompressionQueryTransformer.builder()
-                .chatClientBuilder(transformerChatClient.mutate())
+                .chatClientBuilder(rewriter)
                 .promptTemplate(new PromptTemplate(queryRewriterPrompt))
                 .build();
     }
