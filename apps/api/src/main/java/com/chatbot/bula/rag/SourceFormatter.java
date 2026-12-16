@@ -16,37 +16,15 @@ public class SourceFormatter implements Function<List<Document>, String> {
 
     @Override
     public String apply(List<Document> documents) {
-        String sources = documents.stream()
+        return documents.stream()
                 .map(this::format)
-                .collect(Collectors.joining("\n"));
-
-        return sources + revokedWarning(documents);
+                .collect(Collectors.joining("\n\n"));
     }
 
     private String format(Document document) {
-        String documentName = legalReferences.documentName(document);
-        String status = legalReferences.status(document);
-
-        if (status.isBlank()) {
-            return "[documento: " + documentName + "] " + document.getText();
-        }
-
-        return "[documento: " + documentName + ", status: " + status + "] " + document.getText();
-    }
-
-    private String revokedWarning(List<Document> documents) {
-        List<String> revoked = documents.stream()
-                .filter(document -> "Revogada".equalsIgnoreCase(legalReferences.status(document)))
-                .map(legalReferences::documentName)
-                .distinct()
-                .toList();
-
-        if (revoked.isEmpty()) {
-            return "";
-        }
-
-        return "\nATENÇÃO: documentos do contexto com status Revogada: " + String.join(", ", revoked)
-                + ". Comece a resposta destacando essa revogação e não os apresente como regras vigentes.";
+        return "Fonte: " + legalReferences.documentName(document)
+                + " (" + legalReferences.status(document) + ")\n"
+                + document.getText();
     }
 
 }
