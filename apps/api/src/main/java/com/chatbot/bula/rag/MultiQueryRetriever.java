@@ -1,5 +1,6 @@
 package com.chatbot.bula.rag;
 
+import com.chatbot.bula.configs.RetrievalProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.PromptTemplate;
@@ -8,167 +9,136 @@ import org.springframework.ai.rag.Query;
 import org.springframework.ai.rag.retrieval.search.DocumentRetriever;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
 public class MultiQueryRetriever implements DocumentRetriever {
 
+    private static final Comparator<Document> BY_SCORE = Comparator.comparingDouble(Document::getScore);
+
     private final VectorStore vectorStore;
     private final ChatClient transformerChatClient;
     private final PromptTemplate queryExpansionTemplate;
-    private final LegalReferences legalReferences;
+    private final DocumentCatalog documentCatalog;
+    private final CitationParser citationParser;
+    private final CitedProvisions citedProvisions;
+    private final RetrievalProperties properties;
 
     @Override
     public List<Document> retrieve(Query query) {
-        int totalLimit = 12;
-        int perQuery = 8;
+        Map<String, Document> passages = Stream.concat(citedIn(query).stream(), relatedTo(query).stream())
+                .collect(Collectors.toMap(Document::getId, Function.identity(), (first, second) -> first, LinkedHashMap::new));
 
-        if (legalReferences.hasArticleReference(query.text())) {
-            totalLimit = 6;
-            perQuery = 6;
-        }
-
-        List<String> queries = expandQueries(query.text());
-        Map<String, Document> best = new LinkedHashMap<>();
-
-        for (String searchQuery : queries) {
-            for (Document document : search(searchQuery, perQuery)) {
-                keepBest(best, document);
-            }
-        }
-
-        return best.values().stream()
-                .sorted(Comparator.comparingDouble(this::score).reversed())
-                .limit(totalLimit)
+        return passages.values()
+                .stream()
+                .limit(properties.totalLimit())
                 .toList();
     }
 
-    private List<String> expandQueries(String query) {
-        List<String> queries = new ArrayList<>();
-        queries.add(query);
-
-        Set<String> seen = new HashSet<>();
-        seen.add(normalize(query));
-
-        for (String candidate : askAlternatives(query)) {
-            if (queries.size() == 4) {
-                break;
-            }
-
-            if (!seen.add(normalize(candidate))) {
-                continue;
-            }
-
-            if (isComplementary(candidate, query, queries)) {
-                queries.add(candidate);
-            }
-        }
-
-        return queries;
+    private List<Document> citedIn(Query query) {
+        return citationsOf(query).stream()
+                .flatMap(citation -> citedProvisions.find(citation, query.text()).stream())
+                .toList();
     }
 
-    private List<String> askAlternatives(String query) {
-        try {
-            String expansion = transformerChatClient.prompt()
-                    .user(queryExpansionTemplate.render(Map.of("query", query)))
-                    .call()
-                    .content();
+    @SuppressWarnings("unchecked")
+    private List<LegalCitation> citationsOf(Query query) {
+        List<LegalCitation> original = (List<LegalCitation>) query.context()
+                .getOrDefault(CitationExtractor.CITATIONS, List.of());
 
-            if (expansion == null) {
-                return List.of();
-            }
+        return Stream.concat(original.stream(), citationParser.parse(query.text()).stream())
+                .distinct()
+                .toList();
+    }
 
-            return expansion.lines()
-                    .map(String::trim)
-                    .filter(candidate -> candidate.length() >= 10 && candidate.length() <= 200)
-                    .toList();
-        } catch (RuntimeException e) {
+    private List<Document> relatedTo(Query query) {
+        List<String> queries = expandQueries(query.text());
+        List<String> documentNames = documentsToSplit(query.text());
+
+        if (documentNames.size() < 2) {
+            return bestOf(requests(queries), properties.totalLimit());
+        }
+
+        int perDocument = properties.totalLimit() / documentNames.size();
+
+        return documentNames.stream()
+                .flatMap(documentName -> bestOf(requestsIn(documentName, queries), perDocument).stream())
+                .toList();
+    }
+
+    private List<String> documentsToSplit(String query) {
+        if (!properties.splitByDocument()) {
             return List.of();
         }
+
+        return documentCatalog.mentionedIn(query);
     }
 
-    private List<Document> search(String query, int topK) {
-        return vectorStore.similaritySearch(SearchRequest.builder()
+    private List<Document> bestOf(List<SearchRequest> requests, int limit) {
+        return requests.stream()
+                .flatMap(request -> vectorStore.similaritySearch(request).stream())
+                .collect(Collectors.toMap(Document::getId, Function.identity(), BinaryOperator.maxBy(BY_SCORE)))
+                .values()
+                .stream()
+                .sorted(BY_SCORE.reversed())
+                .limit(limit)
+                .toList();
+    }
+
+    private List<SearchRequest> requests(List<String> queries) {
+        return queries.stream()
+                .map(query -> request(query).build())
+                .toList();
+    }
+
+    private List<SearchRequest> requestsIn(String documentName, List<String> queries) {
+        Filter.Expression sameDocument = new FilterExpressionBuilder()
+                .eq("documento", documentName)
+                .build();
+
+        return queries.stream()
+                .map(query -> request(query).filterExpression(sameDocument).build())
+                .toList();
+    }
+
+    private SearchRequest.Builder request(String query) {
+        return SearchRequest.builder()
                 .query(query)
-                .topK(topK)
-                .similarityThreshold(0.45)
-                .build());
+                .topK(properties.perQuery())
+                .similarityThreshold(0.45);
     }
 
-    private void keepBest(Map<String, Document> best, Document document) {
-        Document current = best.get(document.getId());
-
-        if (current == null || score(document) > score(current)) {
-            best.put(document.getId(), document);
-        }
-    }
-
-    private double score(Document document) {
-        if (document.getScore() == null) {
-            return -1.0;
+    private List<String> expandQueries(String query) {
+        if (properties.maxExpansions() == 0) {
+            return List.of(query);
         }
 
-        return document.getScore();
+        return Stream.concat(Stream.of(query), askAlternatives(query))
+                .distinct()
+                .limit(properties.maxExpansions() + 1L)
+                .toList();
     }
 
-    private boolean isComplementary(String candidate, String original, List<String> queries) {
-        if (addsNewIdentifiers(candidate, original)) {
-            return false;
-        }
-
-        return !resemblesAny(candidate, queries);
-    }
-
-    private boolean addsNewIdentifiers(String candidate, String original) {
-        boolean newDocuments = !legalReferences.documentNumbers(original)
-                .containsAll(legalReferences.documentNumbers(candidate));
-        boolean newArticles = !legalReferences.articleNumbers(original)
-                .containsAll(legalReferences.articleNumbers(candidate));
-
-        return newDocuments || newArticles;
-    }
-
-    private boolean resemblesAny(String candidate, List<String> queries) {
-        return queries.stream().anyMatch(query -> jaccard(query, candidate) > 0.7);
-    }
-
-    private double jaccard(String a, String b) {
-        Set<String> tokensA = tokens(a);
-        Set<String> tokensB = tokens(b);
-
-        Set<String> intersection = new HashSet<>(tokensA);
-        intersection.retainAll(tokensB);
-
-        Set<String> union = new HashSet<>(tokensA);
-        union.addAll(tokensB);
-
-        if (union.isEmpty()) {
-            return 0.0;
-        }
-
-        return (double) intersection.size() / union.size();
-    }
-
-    private Set<String> tokens(String text) {
-        return Arrays.stream(normalize(text).split(" "))
-                .filter(token -> !token.isEmpty())
-                .collect(Collectors.toSet());
-    }
-
-    private String normalize(String text) {
-        return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+    private Stream<String> askAlternatives(String query) {
+        return transformerChatClient.prompt()
+                .user(queryExpansionTemplate.render(Map.of("query", query)))
+                .call()
+                .content()
+                .lines()
+                .map(String::trim)
+                .filter(line -> !line.isBlank());
     }
 
 }

@@ -1,0 +1,36 @@
+package com.chatbot.bula.rag;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Set;
+
+@Component
+@RequiredArgsConstructor
+public class DocumentCatalog {
+
+    private static final String DOCUMENT_NAMES = """
+            SELECT DISTINCT metadata->>'documento'
+            FROM vector_store
+            WHERE metadata->>'documento' IS NOT NULL
+            ORDER BY 1
+            """;
+
+    private final JdbcTemplate jdbcTemplate;
+    private final LegalReferences legalReferences;
+
+    public List<String> all() {
+        return jdbcTemplate.queryForList(DOCUMENT_NAMES, String.class);
+    }
+
+    public List<String> mentionedIn(String text) {
+        Set<String> numbers = legalReferences.documentNumbers(text);
+
+        return all().stream()
+                .filter(name -> legalReferences.documentNumbers(name).stream().anyMatch(numbers::contains))
+                .toList();
+    }
+
+}

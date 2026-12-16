@@ -1,8 +1,8 @@
 package com.chatbot.bula.configs;
 
-import com.chatbot.bula.rag.ArticleFilter;
+import com.chatbot.bula.rag.CitationExtractor;
 import com.chatbot.bula.rag.MultiQueryRetriever;
-import com.chatbot.bula.rag.QueryRewriter;
+import com.chatbot.bula.rag.RetrievalOrderJoiner;
 import com.chatbot.bula.rag.SourceFormatter;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
@@ -15,11 +15,13 @@ import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.rag.generation.augmentation.ContextualQueryAugmenter;
 import org.springframework.ai.rag.preretrieval.query.transformation.CompressionQueryTransformer;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 
 @Configuration
+@EnableConfigurationProperties(RetrievalProperties.class)
 public class AiConfig {
 
     @Value("classpath:prompts/system-prompt.st")
@@ -31,7 +33,7 @@ public class AiConfig {
     @Value("classpath:prompts/query-rewriter.st")
     private Resource queryRewriterPrompt;
 
-    @Value("classpath:prompts/query-expansion.st")
+    @Value("${rag.query-expansion-prompt}")
     private Resource queryExpansionPrompt;
 
     @Value("classpath:prompts/rag-answer.st")
@@ -48,9 +50,10 @@ public class AiConfig {
     @Bean
     public ChatClient chatClient(ChatClient.Builder builder,
                                  ChatMemory chatMemory,
-                                 QueryRewriter queryRewriter,
+                                 CitationExtractor citationExtractor,
+                                 CompressionQueryTransformer compressionQueryTransformer,
                                  MultiQueryRetriever multiQueryRetriever,
-                                 ArticleFilter articleFilter,
+                                 RetrievalOrderJoiner retrievalOrderJoiner,
                                  SourceFormatter sourceFormatter) {
         ContextualQueryAugmenter queryAugmenter = ContextualQueryAugmenter.builder()
                 .allowEmptyContext(true)
@@ -59,9 +62,9 @@ public class AiConfig {
                 .build();
 
         RetrievalAugmentationAdvisor ragAdvisor = RetrievalAugmentationAdvisor.builder()
-                .queryTransformers(queryRewriter)
+                .queryTransformers(citationExtractor, compressionQueryTransformer)
                 .documentRetriever(multiQueryRetriever)
-                .documentPostProcessors(articleFilter)
+                .documentJoiner(retrievalOrderJoiner)
                 .queryAugmenter(queryAugmenter)
                 .build();
 
