@@ -5,8 +5,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 
 import static com.chatbot.bula.evals.EvalSummary.percent;
 
@@ -59,7 +62,9 @@ public class EvalReport {
         report.append("# ").append(config.name()).append("\n\n");
         report.append(properties());
         report.append("- ").append(headline()).append("\n\n");
-        report.append(byType());
+        report.append(byGroup("Categoria", EvalCase::category));
+        report.append(byGroup("Intenção", EvalCase::intent));
+        report.append(byFlag());
         report.append(byQuestion());
 
         for (String id : summary.questionIds()) {
@@ -78,30 +83,56 @@ public class EvalReport {
         return section.toString();
     }
 
-    private String byType() {
-        StringBuilder section = new StringBuilder("## Por tipo\n\n| Tipo | Aprovação | Fontes | Termos |\n|---|---|---|---|\n");
+    private String byGroup(String title, Function<EvalCase, String> grouping) {
+        Map<String, EvalSummary> groups = new LinkedHashMap<>();
 
-        for (String type : summary.types()) {
-            EvalSummary ofType = summary.ofType(type);
+        summary.groups(grouping)
+                .forEach(group -> groups.put(group, summary.matching(evalCase -> grouping.apply(evalCase).equals(group))));
 
-            section.append("| ").append(type)
-                    .append(" | ").append(percent(ofType.passRate()))
-                    .append(" | ").append(percent(ofType.sourceRecall()))
-                    .append(" | ").append(percent(ofType.termCoverage()))
-                    .append(" |\n");
-        }
+        return table(title, groups);
+    }
+
+    private String byFlag() {
+        Map<String, EvalSummary> flags = new LinkedHashMap<>();
+
+        flags.put("revogada", summary.matching(evalCase -> evalCase.flags().isRevoked()));
+        flags.put("ambígua", summary.matching(evalCase -> evalCase.flags().isAmbiguous()));
+        flags.put("várias fontes", summary.matching(EvalCase::multiSource));
+        flags.put("abstenção", summary.matching(evalCase -> evalCase.flags().expectsAbstention()));
+
+        return table("Flag", flags) + unexpectedAbstentions();
+    }
+
+    private String unexpectedAbstentions() {
+        EvalSummary answerable = summary.matching(evalCase -> !evalCase.flags().expectsAbstention());
+
+        return "Abstenções indevidas: " + answerable.unexpectedAbstentions() + " de " + answerable.answers()
+                + " respostas a perguntas que têm resposta na base\n\n";
+    }
+
+    private String table(String title, Map<String, EvalSummary> groups) {
+        StringBuilder section = new StringBuilder("## Por " + title.toLowerCase(Locale.ROOT) + "\n\n| " + title + " | Perguntas | Aprovação | Fontes | Termos |\n|---|---|---|---|---|\n");
+
+        groups.forEach((group, ofGroup) -> section.append("| ").append(group)
+                .append(" | ").append(ofGroup.questionIds().size())
+                .append(" | ").append(percent(ofGroup.passRate()))
+                .append(" | ").append(percent(ofGroup.sourceRecall()))
+                .append(" | ").append(percent(ofGroup.termCoverage()))
+                .append(" |\n"));
 
         return section.append("\n").toString();
     }
 
     private String byQuestion() {
-        StringBuilder section = new StringBuilder("## Perguntas\n\n| Id | Tipo | Aprovadas | Fontes | Termos | Tempo médio |\n|---|---|---|---|---|---|\n");
+        StringBuilder section = new StringBuilder("## Perguntas\n\n| Id | Categoria | Intenção | Aprovadas | Fontes | Termos | Tempo médio |\n|---|---|---|---|---|---|---|\n");
 
         for (String id : summary.questionIds()) {
             EvalSummary ofQuestion = summary.ofQuestion(id);
+            EvalCase evalCase = ofQuestion.results().get(0).evalCase();
 
             section.append("| ").append(id)
-                    .append(" | ").append(ofQuestion.types().get(0))
+                    .append(" | ").append(evalCase.category())
+                    .append(" | ").append(evalCase.intent())
                     .append(" | ").append(ofQuestion.passedAnswers()).append("/").append(ofQuestion.answers())
                     .append(" | ").append(percent(ofQuestion.sourceRecall()))
                     .append(" | ").append(percent(ofQuestion.termCoverage()))

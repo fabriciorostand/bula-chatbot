@@ -1,0 +1,6 @@
+{
+  "repetitions": 1,
+  "models": ["qwen2.5:3b-instruct", "qwen3:4b-instruct"],
+  "parameters": {},
+  "redundancies": []
+}

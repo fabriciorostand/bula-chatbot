@@ -9,6 +9,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,7 @@ public class Langfuse {
     public String publishDataset(List<EvalCase> cases) {
         Dataset dataset = restClient.post()
                 .uri("/v2/datasets")
-                .body(Map.of("name", DATASET, "description", "Perguntas do evals/questions.json"))
+                .body(Map.of("name", DATASET, "description", "Perguntas do evals/datasets/questions.json"))
                 .retrieve()
                 .body(Dataset.class);
 
@@ -60,7 +61,7 @@ public class Langfuse {
 
     public void score(SpanContext span, EvalResult result) {
         send(List.of(
-                Score.ofItem(span, "aprovada", result.passed() ? 1 : 0, "BOOLEAN", forbidden(result)),
+                Score.ofItem(span, "aprovada", result.passed() ? 1 : 0, "BOOLEAN", rejection(result)),
                 Score.ofItem(span, "fontes", result.sourceRecall(), "NUMERIC", missing(result.missingSources())),
                 Score.ofItem(span, "termos", result.termCoverage(), "NUMERIC", missing(result.missingTerms()))
         ));
@@ -77,7 +78,7 @@ public class Langfuse {
     }
 
     private void publishItem(EvalCase evalCase) {
-        DatasetItem item = new DatasetItem(evalCase.id(), DATASET, evalCase.input(), evalCase.expectedOutput(), Map.of("type", evalCase.type()));
+        DatasetItem item = new DatasetItem(evalCase.id(), DATASET, evalCase.input(), evalCase.expectedOutput(), evalCase.metadata());
 
         restClient.post()
                 .uri("/dataset-items")
@@ -94,12 +95,26 @@ public class Langfuse {
                 .toBodilessEntity();
     }
 
-    private String forbidden(EvalResult result) {
-        if (result.forbiddenFound().isEmpty()) {
+    private String rejection(EvalResult result) {
+        List<String> reasons = new ArrayList<>();
+
+        if (!result.forbiddenFound().isEmpty()) {
+            reasons.add("Termos proibidos: " + String.join(", ", result.forbiddenFound()));
+        }
+
+        if (result.missesRevocationWarning()) {
+            reasons.add("Não avisou que a norma foi revogada");
+        }
+
+        if (result.missesAbstention()) {
+            reasons.add("Não avisou que a informação não está na base");
+        }
+
+        if (reasons.isEmpty()) {
             return null;
         }
 
-        return "Termos proibidos: " + String.join(", ", result.forbiddenFound());
+        return String.join(" | ", reasons);
     }
 
     private String missing(List<String> items) {

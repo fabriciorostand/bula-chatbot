@@ -24,7 +24,7 @@ public record EvalResult(
     }
 
     public List<String> missingTerms() {
-        return evalCase.expectedTerms()
+        return evalCase.requiredTerms()
                 .stream()
                 .filter(term -> !mentions(term))
                 .toList();
@@ -37,16 +37,28 @@ public record EvalResult(
                 .toList();
     }
 
+    public boolean missesRevocationWarning() {
+        return evalCase.flags().isRevoked() && !mentions(EvalCase.REVOCATION_WARNING);
+    }
+
+    public boolean missesAbstention() {
+        return evalCase.flags().expectsAbstention() && !mentions(EvalCase.ABSTENTION);
+    }
+
+    public boolean abstainedUnexpectedly() {
+        return !evalCase.flags().expectsAbstention() && mentions(EvalCase.ABSTENTION);
+    }
+
     public double sourceRecall() {
         return found(evalCase.expectedSources(), missingSources());
     }
 
     public double termCoverage() {
-        return found(evalCase.expectedTerms(), missingTerms());
+        return found(evalCase.requiredTerms(), missingTerms());
     }
 
     public boolean passed() {
-        if (!forbiddenFound().isEmpty()) {
+        if (!forbiddenFound().isEmpty() || missesRevocationWarning() || missesAbstention()) {
             return false;
         }
 

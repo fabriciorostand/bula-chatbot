@@ -2,6 +2,8 @@ package com.chatbot.bula.evals;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 public class EvalSummary {
@@ -23,6 +25,12 @@ public class EvalSummary {
     public long passedAnswers() {
         return results.stream()
                 .filter(EvalResult::passed)
+                .count();
+    }
+
+    public long unexpectedAbstentions() {
+        return results.stream()
+                .filter(EvalResult::abstainedUnexpectedly)
                 .count();
     }
 
@@ -55,19 +63,23 @@ public class EvalSummary {
                 .toList();
     }
 
-    public List<String> types() {
+    public List<String> groups(Function<EvalCase, String> grouping) {
         return results.stream()
-                .map(result -> result.evalCase().type())
+                .map(result -> grouping.apply(result.evalCase()))
                 .distinct()
                 .toList();
     }
 
-    public EvalSummary ofQuestion(String id) {
-        List<EvalResult> ofQuestion = results.stream()
-                .filter(result -> result.evalCase().id().equals(id))
+    public EvalSummary matching(Predicate<EvalCase> filter) {
+        List<EvalResult> matching = results.stream()
+                .filter(result -> filter.test(result.evalCase()))
                 .toList();
 
-        return new EvalSummary(ofQuestion);
+        return new EvalSummary(matching);
+    }
+
+    public EvalSummary ofQuestion(String id) {
+        return matching(evalCase -> evalCase.id().equals(id));
     }
 
     public EvalSummary ofRepetition(int repetition) {
@@ -76,14 +88,6 @@ public class EvalSummary {
                 .toList();
 
         return new EvalSummary(ofRepetition);
-    }
-
-    public EvalSummary ofType(String type) {
-        List<EvalResult> ofType = results.stream()
-                .filter(result -> result.evalCase().type().equals(type))
-                .toList();
-
-        return new EvalSummary(ofType);
     }
 
     public List<EvalResult> results() {

@@ -6,6 +6,9 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ClassPathResource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,11 +26,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 
+@Testcontainers
 class RagEval {
 
     private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
+    @Container
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(EvalDatabase.PGVECTOR);
+
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final EvalDatabase database = new EvalDatabase(POSTGRES);
     private final Langfuse langfuse;
 
     RagEval() throws IOException {
@@ -37,7 +45,7 @@ class RagEval {
     @Test
     void evaluate() throws Exception {
         EvalMatrix matrix = read(System.getProperty("eval.matrix", "evals/matrix.json"), new TypeReference<>() {});
-        List<EvalCase> cases = read("evals/questions.json", new TypeReference<>() {});
+        List<EvalCase> cases = read("evals/datasets/questions.json", new TypeReference<>() {});
         List<EvalConfig> configs = matrix.configs();
         String datasetId = langfuse.publishDataset(cases);
 
@@ -70,6 +78,8 @@ class RagEval {
         ExecutorService executor = Executors.newFixedThreadPool(parallelism());
 
         try (ConfigurableApplicationContext context = start(config)) {
+            database.loadVectorStore(context);
+
             EvalRunner runner = new EvalRunner(context, langfuse);
             runner.warmUp(cases.get(0));
 
@@ -106,10 +116,12 @@ class RagEval {
 
     private ConfigurableApplicationContext start(EvalConfig config) {
         List<String> arguments = new ArrayList<>(config.arguments());
+        arguments.addAll(database.connectionArguments());
         arguments.addAll(langfuse.tracingArguments());
+        arguments.add("--server.port=0");
 
         return new SpringApplicationBuilder(FutApplication.class)
-                .web(WebApplicationType.NONE)
+                .web(WebApplicationType.SERVLET)
                 .profiles("eval")
                 .run(arguments.toArray(String[]::new));
     }
