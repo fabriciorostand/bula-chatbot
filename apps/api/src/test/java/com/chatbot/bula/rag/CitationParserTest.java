@@ -77,6 +77,27 @@ class CitationParserTest {
     }
 
     @Test
+    void usesDefaultScopeWhenCitationDoesNotNameNorm() {
+        List<LegalCitation> citations = parser.parse("Art. 4º Os órgãos adotarão a dispensa de licitação", "67/2021");
+
+        assertThat(citations).containsExactly(new LegalCitation("4", null, null, null, "67/2021"));
+    }
+
+    @Test
+    void keepsNamedNormOverDefaultScope() {
+        List<LegalCitation> citations = parser.parse("no limite do inciso II do caput do art. 75 da Lei nº 14.133, de 2021", "67/2021");
+
+        assertThat(citations).containsExactly(new LegalCitation("75", null, "II", null, "14.133"));
+    }
+
+    @Test
+    void removesCitationKeepingSubject() {
+        String subject = parser.withoutCitations("Qual o limite do art. 75, II da Lei 14.133 para compras?");
+
+        assertThat(subject).isEqualTo("Qual o limite do   para compras?");
+    }
+
+    @Test
     void ignoresQuestionWithoutCitation() {
         List<LegalCitation> citations = parser.parse("Quais são as hipóteses de dispensa de licitação na Lei 14.133?");
 
