@@ -18,11 +18,23 @@ public class DocumentCatalog {
             ORDER BY 1
             """;
 
+    private static final String DOCUMENT_NAMES_IN_FORCE = """
+            SELECT DISTINCT metadata->>'documento'
+            FROM vector_store
+            WHERE metadata->>'documento' IS NOT NULL
+              AND metadata->>'status' <> 'Revogada'
+            ORDER BY 1
+            """;
+
     private final JdbcTemplate jdbcTemplate;
     private final LegalReferences legalReferences;
 
     public List<String> all() {
         return jdbcTemplate.queryForList(DOCUMENT_NAMES, String.class);
+    }
+
+    public List<String> inForce() {
+        return jdbcTemplate.queryForList(DOCUMENT_NAMES_IN_FORCE, String.class);
     }
 
     public List<String> mentionedIn(String text) {

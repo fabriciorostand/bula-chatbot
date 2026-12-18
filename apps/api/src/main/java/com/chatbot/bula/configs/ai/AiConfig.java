@@ -1,7 +1,7 @@
-package com.chatbot.bula.configs;
+package com.chatbot.bula.configs.ai;
 
-import com.chatbot.bula.rag.CitationExtractor;
 import com.chatbot.bula.rag.MultiQueryRetriever;
+import com.chatbot.bula.rag.OriginalQuestion;
 import com.chatbot.bula.rag.RagStep;
 import com.chatbot.bula.rag.RetrievalOrderJoiner;
 import com.chatbot.bula.rag.SourceFormatter;
@@ -51,7 +51,7 @@ public class AiConfig {
     @Bean
     public ChatClient chatClient(ChatClient.Builder builder,
                                  ChatMemory chatMemory,
-                                 CitationExtractor citationExtractor,
+                                 OriginalQuestion originalQuestion,
                                  CompressionQueryTransformer compressionQueryTransformer,
                                  MultiQueryRetriever multiQueryRetriever,
                                  RetrievalOrderJoiner retrievalOrderJoiner,
@@ -63,7 +63,7 @@ public class AiConfig {
                 .build();
 
         RetrievalAugmentationAdvisor ragAdvisor = RetrievalAugmentationAdvisor.builder()
-                .queryTransformers(citationExtractor, compressionQueryTransformer)
+                .queryTransformers(originalQuestion, compressionQueryTransformer)
                 .documentRetriever(multiQueryRetriever)
                 .documentJoiner(retrievalOrderJoiner)
                 .queryAugmenter(queryAugmenter)

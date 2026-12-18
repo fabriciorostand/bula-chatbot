@@ -28,11 +28,19 @@ public class CitationParser {
     private static final Pattern PARAGRAPH_NUMBER = Pattern.compile("(\\d+)[º°o]?(?:\\s*-\\s*([A-Z]))?");
 
     public List<LegalCitation> parse(String text) {
+        return parse(text, text);
+    }
+
+    public String withoutCitations(String text) {
+        return CITATION.matcher(text).replaceAll(" ");
+    }
+
+    public List<LegalCitation> parse(String text, String defaultScope) {
         Matcher match = CITATION.matcher(text);
         List<LegalCitation> citations = new ArrayList<>();
 
         while (match.find()) {
-            citations.add(citation(match, text));
+            citations.add(citation(match, defaultScope));
         }
 
         return citations.stream()
@@ -40,7 +48,7 @@ public class CitationParser {
                 .toList();
     }
 
-    private LegalCitation citation(Matcher match, String text) {
+    private LegalCitation citation(Matcher match, String defaultScope) {
         String paragraph = either(match.group("paragraphBefore"), match.group("paragraph"));
 
         return new LegalCitation(
@@ -48,7 +56,7 @@ public class CitationParser {
                 paragraph == null ? null : paragraphName(paragraph),
                 either(match.group("clauseBefore"), match.group("clause")),
                 either(match.group("subclauseBefore"), match.group("subclause")),
-                either(match.group("document"), text)
+                either(match.group("document"), defaultScope)
         );
     }
 

@@ -1,4 +1,4 @@
-package com.chatbot.bula.configs;
+package com.chatbot.bula.configs.ai;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
