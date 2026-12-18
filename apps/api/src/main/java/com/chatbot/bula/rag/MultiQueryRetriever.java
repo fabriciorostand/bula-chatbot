@@ -1,5 +1,6 @@
 package com.chatbot.bula.rag;
 
+import com.chatbot.bula.configs.langfuse.LlmCall;
 import com.chatbot.bula.configs.ai.RetrievalProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
@@ -135,7 +136,7 @@ public class MultiQueryRetriever implements DocumentRetriever {
 
         return transformerChatClient.prompt()
                 .user(queryExpansionTemplate.render(Map.of("query", query)))
-                .advisors(advisors -> advisors.param(RagStep.PARAM, RagStep.EXPAND_SEARCH))
+                .advisors(advisors -> advisors.param(LlmCall.PARAM, LlmCall.EXPAND_SEARCH))
                 .call()
                 .content()
                 .lines()

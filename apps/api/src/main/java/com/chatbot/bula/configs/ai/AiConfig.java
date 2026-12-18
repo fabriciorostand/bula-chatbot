@@ -1,8 +1,8 @@
 package com.chatbot.bula.configs.ai;
 
+import com.chatbot.bula.configs.langfuse.LlmCall;
 import com.chatbot.bula.rag.MultiQueryRetriever;
 import com.chatbot.bula.rag.OriginalQuestion;
-import com.chatbot.bula.rag.RagStep;
 import com.chatbot.bula.rag.RetrievalOrderJoiner;
 import com.chatbot.bula.rag.SourceFormatter;
 import org.springframework.ai.chat.client.ChatClient;
@@ -72,7 +72,7 @@ public class AiConfig {
         return builder
                 .defaultSystem(systemPrompt)
                 .defaultAdvisors(advisors -> advisors
-                        .param(RagStep.PARAM, RagStep.ANSWER_QUESTION)
+                        .param(LlmCall.PARAM, LlmCall.ANSWER_QUESTION)
                         .advisors(
                                 MessageChatMemoryAdvisor.builder(chatMemory).build(),
                                 ragAdvisor
@@ -84,6 +84,7 @@ public class AiConfig {
     public ChatClient titleChatClient(ChatClient.Builder builder) {
         return builder
                 .defaultSystem(titlePrompt)
+                .defaultAdvisors(advisors -> advisors.param(LlmCall.PARAM, LlmCall.GENERATE_TITLE))
                 .build();
     }
 
@@ -100,7 +101,7 @@ public class AiConfig {
     @Bean
     public CompressionQueryTransformer compressionQueryTransformer(ChatClient transformerChatClient) {
         ChatClient.Builder rewriter = transformerChatClient.mutate()
-                .defaultAdvisors(advisors -> advisors.param(RagStep.PARAM, RagStep.REWRITE_QUESTION));
+                .defaultAdvisors(advisors -> advisors.param(LlmCall.PARAM, LlmCall.REWRITE_QUESTION));
 
         return CompressionQueryTransformer.builder()
                 .chatClientBuilder(rewriter)

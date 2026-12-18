@@ -13,7 +13,9 @@ services:
         condition: service_healthy
       ollama:
         condition: service_started
+    env_file: ../.env
     environment:
+      SPRING_PROFILES_ACTIVE: langfuse
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/fut-db
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root

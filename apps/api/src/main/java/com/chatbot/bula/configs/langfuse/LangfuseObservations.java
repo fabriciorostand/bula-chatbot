@@ -1,12 +1,12 @@
-package com.chatbot.bula.evals;
+package com.chatbot.bula.configs.langfuse;
 
+import com.chatbot.bula.domains.chat.ChatRequestContext;
+import com.chatbot.bula.domains.chat.ChatRequestObservation;
 import com.chatbot.bula.rag.LegalReferences;
-import com.chatbot.bula.rag.RagStep;
 import io.micrometer.common.KeyValue;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationFilter;
-import io.micrometer.observation.ObservationPredicate;
-import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.ObservationView;
 import org.springframework.ai.chat.client.advisor.observation.AdvisorObservationContext;
 import org.springframework.ai.chat.client.observation.ChatClientObservationContext;
 import org.springframework.ai.chat.messages.Message;
@@ -15,31 +15,24 @@ import org.springframework.ai.chat.observation.ChatModelObservationContext;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.observation.EmbeddingModelObservationContext;
 import org.springframework.ai.vectorstore.observation.VectorStoreObservationContext;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+@Configuration
 public class LangfuseObservations {
-
-    private static final String RAG_ADVISOR = "RetrievalAugmentationAdvisor";
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     @Bean
-    public ObservationPredicate onlyRagAdvisor() {
-        return (name, context) -> !(context instanceof AdvisorObservationContext advisor)
-                || advisor.getAdvisorName().equals(RAG_ADVISOR);
-    }
-
-    @Bean
-    public ObservationFilter langfuseAttributes(LegalReferences legalReferences, ObjectProvider<ObservationRegistry> registry) {
+    public ObservationFilter langfuseAttributes(LegalReferences legalReferences) {
         return context -> {
-            if (context instanceof ChatModelObservationContext chat && chat.getResponse() != null) {
-                describeGeneration(chat, registry.getObject());
+            if (context instanceof ChatModelObservationContext chat) {
+                describeGeneration(chat);
             }
 
             if (context instanceof VectorStoreObservationContext search && search.getQueryResponse() != null) {
@@ -54,17 +47,52 @@ public class LangfuseObservations {
                 typed(context, "chain");
             }
 
+            if (context instanceof ChatRequestContext chatRequest) {
+                describeChatRequest(chatRequest, legalReferences);
+            }
+
+            if (ChatRequestObservation.CLIENT_DISCONNECTED.equals(context.getName())) {
+                typed(context, "event");
+            }
+
             return context;
         };
     }
 
-    private void describeGeneration(ChatModelObservationContext chat, ObservationRegistry registry) {
+    private void describeChatRequest(ChatRequestContext chatRequest, LegalReferences legalReferences) {
+        chatRequest.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.input", jsonMapper.writeValueAsString(chatRequest.getQuestion())));
+        chatRequest.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.metadata.sources", jsonMapper.writeValueAsString(legalReferences.citations(chatRequest.getDocuments()))));
+
+        if (!chatRequest.getAnswer().isEmpty()) {
+            chatRequest.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.output", jsonMapper.writeValueAsString(chatRequest.getAnswer().toString())));
+        }
+
+        if (chatRequest.getChatId() != null) {
+            chatRequest.addHighCardinalityKeyValue(KeyValue.of("langfuse.session.id", chatRequest.getChatId().toString()));
+        }
+
+        if (chatRequest.getError() != null) {
+            chatRequest.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.status_message", chatRequest.getError().toString()));
+        }
+    }
+
+    private void describeGeneration(ChatModelObservationContext chat) {
         List<Map<String, String>> prompt = chat.getRequest()
                 .getInstructions()
                 .stream()
                 .map(this::messageOf)
                 .toList();
 
+        typed(chat, "generation");
+        currentCall(chat).ifPresent(call -> chat.setContextualName(call.getLabel()));
+        chat.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.input", jsonMapper.writeValueAsString(prompt)));
+
+        if (chat.getResponse() != null) {
+            describeCompletion(chat);
+        }
+    }
+
+    private void describeCompletion(ChatModelObservationContext chat) {
         List<String> completion = chat.getResponse()
                 .getResults()
                 .stream()
@@ -72,9 +100,6 @@ public class LangfuseObservations {
                 .map(Message::getText)
                 .toList();
 
-        typed(chat, "generation");
-        currentStep(registry).ifPresent(step -> chat.setContextualName(step.getLabel()));
-        chat.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.input", jsonMapper.writeValueAsString(prompt)));
         chat.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.output", jsonMapper.writeValueAsString(String.join("\n", completion))));
     }
 
@@ -90,20 +115,20 @@ public class LangfuseObservations {
         search.addHighCardinalityKeyValue(KeyValue.of("langfuse.observation.output", jsonMapper.writeValueAsString(passages)));
     }
 
-    private Optional<RagStep> currentStep(ObservationRegistry registry) {
-        Observation.Scope scope = registry.getCurrentObservationScope();
+    private Optional<LlmCall> currentCall(ChatModelObservationContext chat) {
+        ObservationView parent = chat.getParentObservation();
 
-        while (scope != null && !(scope.getCurrentObservation().getContextView() instanceof ChatClientObservationContext)) {
-            scope = scope.getPreviousObservationScope();
+        while (parent != null && !(parent.getContextView() instanceof ChatClientObservationContext)) {
+            parent = parent.getContextView().getParentObservation();
         }
 
-        if (scope == null) {
+        if (parent == null) {
             return Optional.empty();
         }
 
-        ChatClientObservationContext client = (ChatClientObservationContext) scope.getCurrentObservation().getContextView();
+        ChatClientObservationContext client = (ChatClientObservationContext) parent.getContextView();
 
-        return Optional.ofNullable((RagStep) client.getRequest().context().get(RagStep.PARAM));
+        return Optional.ofNullable((LlmCall) client.getRequest().context().get(LlmCall.PARAM));
     }
 
     private Map<String, Object> passageOf(Document document, LegalReferences legalReferences) {

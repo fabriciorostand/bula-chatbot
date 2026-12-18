@@ -1,17 +1,18 @@
-package com.chatbot.bula.rag;
+package com.chatbot.bula.configs.langfuse;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 @Getter
 @RequiredArgsConstructor
-public enum RagStep {
+public enum LlmCall {
 
     REWRITE_QUESTION("reescrever-pergunta"),
     EXPAND_SEARCH("expandir-busca"),
-    ANSWER_QUESTION("gerar-resposta");
+    ANSWER_QUESTION("gerar-resposta"),
+    GENERATE_TITLE("gerar-titulo");
 
-    public static final String PARAM = "rag.step";
+    public static final String PARAM = "llm.call";
 
     private final String label;
 

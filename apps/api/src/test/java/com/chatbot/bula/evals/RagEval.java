@@ -108,7 +108,7 @@ class RagEval {
         List<String> arguments = new ArrayList<>(config.arguments());
         arguments.addAll(langfuse.tracingArguments());
 
-        return new SpringApplicationBuilder(FutApplication.class, LangfuseObservations.class)
+        return new SpringApplicationBuilder(FutApplication.class)
                 .web(WebApplicationType.NONE)
                 .profiles("eval")
                 .run(arguments.toArray(String[]::new));
