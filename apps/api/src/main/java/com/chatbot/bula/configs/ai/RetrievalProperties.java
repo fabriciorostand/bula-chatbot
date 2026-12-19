@@ -8,7 +8,8 @@ public record RetrievalProperties(
         int totalLimit,
         int perQuery,
         int maxExpansions,
-        boolean splitByDocument
+        boolean splitByDocument,
+        Double relativeCutoff
 
 ) {
 }

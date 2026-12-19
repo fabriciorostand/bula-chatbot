@@ -9,6 +9,7 @@ public enum LlmCall {
 
     REWRITE_QUESTION("reescrever-pergunta"),
     EXPAND_SEARCH("expandir-busca"),
+    EXTRACT_REFERENCES("extrair-referencias"),
     ANSWER_QUESTION("gerar-resposta"),
     GENERATE_TITLE("gerar-titulo");
 

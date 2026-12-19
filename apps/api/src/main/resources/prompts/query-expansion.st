@@ -1,5 +1,5 @@
 Gere até 3 consultas de busca curtas, em português do Brasil, para recuperar trechos
-de leis e normas sobre licitações e contratos relacionados à pergunta abaixo.
+de leis e normas relacionados à pergunta abaixo.
 
 - Cada consulta trata de um aspecto diferente do tema da pergunta.
 - Use palavras-chave, não perguntas, com no máximo 12 palavras.

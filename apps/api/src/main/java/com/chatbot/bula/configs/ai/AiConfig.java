@@ -37,6 +37,9 @@ public class AiConfig {
     @Value("${rag.query-expansion-prompt}")
     private Resource queryExpansionPrompt;
 
+    @Value("classpath:prompts/reference-extraction.st")
+    private Resource referenceExtractionPrompt;
+
     @Value("classpath:prompts/rag-answer.st")
     private Resource ragAnswerPrompt;
 
@@ -112,6 +115,22 @@ public class AiConfig {
     @Bean
     public PromptTemplate queryExpansionTemplate() {
         return new PromptTemplate(queryExpansionPrompt);
+    }
+
+    @Bean
+    public ChatClient referenceChatClient(ChatClient transformerChatClient) {
+        return transformerChatClient.mutate()
+                .defaultOptions(OllamaChatOptions.builder()
+                        .temperature(0.0)
+                        .seed(42)
+                        .numPredict(400))
+                .defaultAdvisors(advisors -> advisors.param(LlmCall.PARAM, LlmCall.EXTRACT_REFERENCES))
+                .build();
+    }
+
+    @Bean
+    public PromptTemplate referenceExtractionTemplate() {
+        return new PromptTemplate(referenceExtractionPrompt);
     }
 
 }
