@@ -90,6 +90,10 @@ public class LegalReferences {
                 && PROVISION_LEVELS.stream().allMatch(level -> contains(passage.getMetadata().get(level), provision.get(level)));
     }
 
+    public boolean holdsProvision(Document passage, LegalCitation citation) {
+        return contains(passage.getMetadata(), citation.provision());
+    }
+
     public boolean citesProvisionUpdatedBy(Document passage, Document update) {
         Map<String, Object> provision = updatedProvision(update);
 

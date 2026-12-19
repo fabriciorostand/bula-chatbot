@@ -65,6 +65,7 @@ public class EvalReport {
         report.append(byGroup("Categoria", EvalCase::category));
         report.append(byGroup("Intenção", EvalCase::intent));
         report.append(byFlag());
+        report.append(byVariant());
         report.append(byQuestion());
 
         for (String id : summary.questionIds()) {
@@ -99,8 +100,38 @@ public class EvalReport {
         flags.put("ambígua", summary.matching(evalCase -> evalCase.flags().isAmbiguous()));
         flags.put("várias fontes", summary.matching(EvalCase::multiSource));
         flags.put("abstenção", summary.matching(evalCase -> evalCase.flags().expectsAbstention()));
+        flags.put("coloquial", summary.matching(evalCase -> evalCase.flags().isColloquial()));
 
         return table("Flag", flags) + unexpectedAbstentions();
+    }
+
+    private String byVariant() {
+        List<EvalCase> variants = summary.questionIds()
+                .stream()
+                .map(id -> summary.ofQuestion(id).results().get(0).evalCase())
+                .filter(EvalCase::isVariant)
+                .toList();
+
+        if (variants.isEmpty()) {
+            return "";
+        }
+
+        StringBuilder section = new StringBuilder("## Variações\n\n| Variação | Original | Aprovadas | Aprovadas na original | Fontes | Fontes na original |\n|---|---|---|---|---|---|\n");
+
+        for (EvalCase variant : variants) {
+            EvalSummary ofVariant = summary.ofQuestion(variant.id());
+            EvalSummary ofOriginal = summary.ofQuestion(variant.variantOf());
+
+            section.append("| ").append(variant.id())
+                    .append(" | ").append(variant.variantOf())
+                    .append(" | ").append(ofVariant.passedAnswers()).append("/").append(ofVariant.answers())
+                    .append(" | ").append(ofOriginal.passedAnswers()).append("/").append(ofOriginal.answers())
+                    .append(" | ").append(percent(ofVariant.sourceRecall()))
+                    .append(" | ").append(percent(ofOriginal.sourceRecall()))
+                    .append(" |\n");
+        }
+
+        return section.append("\n").toString();
     }
 
     private String unexpectedAbstentions() {

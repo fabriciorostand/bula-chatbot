@@ -1,12 +1,14 @@
 [
   {
     "id": "dispensa-14133",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais são as hipóteses de dispensa de licitação na Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 75"],
@@ -15,12 +17,14 @@
   },
   {
     "id": "dispensa-como-funciona",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Como funciona a dispensa?",
     "expectedSources": ["Lei 14.133/2021, art. 72", "Lei 14.133/2021, art. 75"],
@@ -29,26 +33,30 @@
   },
   {
     "id": "pregao-eletronico-presencial",
+    "variantOf": null,
     "category": "modalidades_e_ritos",
     "intent": "comparativa",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Qual a diferença entre pregão eletrônico e presencial?",
-    "expectedSources": ["Lei 14.133/2021, art. 17"],
+    "expectedSources": ["Lei 14.133/2021, art. 17, § 2º"],
     "expectedTerms": ["preferencialmente|preferencial", "motivada|motivação|justificada|justificativa", "áudio e vídeo|gravada"],
     "forbiddenTerms": []
   },
   {
     "id": "inexigibilidade-14133",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quando a licitação é inexigível segundo a Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 74"],
@@ -57,12 +65,14 @@
   },
   {
     "id": "modalidades-14133",
+    "variantOf": null,
     "category": "modalidades_e_ritos",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais são as modalidades de licitação na Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 28"],
@@ -71,12 +81,14 @@
   },
   {
     "id": "principios-14133",
+    "variantOf": null,
     "category": "planejamento_e_governanca",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais princípios devem ser observados na aplicação da Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 5"],
@@ -85,12 +97,14 @@
   },
   {
     "id": "criterios-julgamento-14133",
+    "variantOf": null,
     "category": "julgamento_e_propostas",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais são os critérios de julgamento das propostas na Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 33"],
@@ -99,12 +113,14 @@
   },
   {
     "id": "etp-14133",
+    "variantOf": null,
     "category": "planejamento_e_governanca",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que é o estudo técnico preliminar e em que fase ele é feito?",
     "expectedSources": ["Lei 14.133/2021, art. 18"],
@@ -113,12 +129,14 @@
   },
   {
     "id": "duracao-contratos-14133",
+    "variantOf": null,
     "category": "contratos",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Qual o prazo de duração dos contratos de serviços contínuos na Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 106", "Lei 14.133/2021, art. 107"],
@@ -127,12 +145,14 @@
   },
   {
     "id": "pregao-14133",
+    "variantOf": null,
     "category": "modalidades_e_ritos",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Como funciona o pregão na Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 29"],
@@ -141,12 +161,14 @@
   },
   {
     "id": "dispensa-eletronica-in67",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "conceitual",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Como funciona o Sistema de Dispensa Eletrônica da IN 67/2021?",
     "expectedSources": ["Instrução Normativa 67/2021, art. 3", "Instrução Normativa 67/2021, art. 4"],
@@ -155,12 +177,14 @@
   },
   {
     "id": "modalidades-8666",
+    "variantOf": null,
     "category": "modalidades_e_ritos",
     "intent": "conceitual",
     "flags": {
       "isRevoked": true,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais são as modalidades de licitação da Lei 8.666?",
     "expectedSources": ["Lei 8.666/1993, art. 22"],
@@ -169,12 +193,14 @@
   },
   {
     "id": "pregao-10520",
+    "variantOf": null,
     "category": "modalidades_e_ritos",
     "intent": "conceitual",
     "flags": {
       "isRevoked": true,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que a Lei 10.520 diz sobre o pregão?",
     "expectedSources": ["Lei 10.520/2002, art. 1"],
@@ -183,12 +209,14 @@
   },
   {
     "id": "diferencas-14133-8666",
+    "variantOf": null,
     "category": "modalidades_e_ritos",
     "intent": "comparativa",
     "flags": {
       "isRevoked": true,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais as principais diferenças entre as leis 14.133 e 8.666?",
     "expectedSources": ["Lei 14.133/2021, art. 28", "Lei 8.666/1993, art. 22"],
@@ -197,12 +225,14 @@
   },
   {
     "id": "dispensa-8666-14133",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "comparativa",
     "flags": {
       "isRevoked": true,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Compare as hipóteses de dispensa de licitação da Lei 8.666 e da Lei 14.133.",
     "expectedSources": ["Lei 8.666/1993, art. 24", "Lei 14.133/2021, art. 75"],
@@ -211,68 +241,286 @@
   },
   {
     "id": "julgamento-8666-14133",
+    "variantOf": null,
     "category": "julgamento_e_propostas",
     "intent": "comparativa",
     "flags": {
       "isRevoked": true,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "Quais as diferenças entre os critérios de julgamento da Lei 8.666 e da Lei 14.133?",
-    "expectedSources": ["Lei 8.666/1993, art. 45", "Lei 14.133/2021, art. 33"],
+    "expectedSources": ["Lei 8.666/1993, art. 45, § 1º", "Lei 14.133/2021, art. 33"],
     "expectedTerms": ["menor preço", "técnica e preço", "maior desconto"],
     "forbiddenTerms": []
   },
   {
+    "id": "limite-compras-dispensa",
+    "variantOf": null,
+    "category": "contratacao_direta",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "Qual o limite para compras com dispensa de licitação?",
+    "expectedSources": ["Lei 14.133/2021, art. 75, II", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["65.492,11|sessenta e cinco mil", "outros serviços e compras|outros serviços"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "limite-obras-dispensa",
+    "variantOf": null,
+    "category": "contratacao_direta",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "Até que valor posso contratar obras com dispensa de licitação?",
+    "expectedSources": ["Lei 14.133/2021, art. 75, I", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["130.984,20|cento e trinta mil", "serviços de engenharia"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "grande-vulto",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "O que é contratação de grande vulto?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, XXII", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["261.968.421,04|duzentos e sessenta e um milhões", "valor estimado"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "termo-referencia",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "O que é termo de referência?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, XXIII"],
+    "expectedTerms": ["bens e serviços", "definição do objeto", "modelo de execução|modelo de gestão|critérios de medição|estimativas do valor"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "sobrepreco",
+    "variantOf": null,
+    "category": "julgamento_e_propostas",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "O que é sobrepreço?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, LVI"],
+    "expectedTerms": ["expressivamente superior", "preços referenciais de mercado|referenciais de mercado"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "agente-contratacao-definicao",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "O que é agente de contratação?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, LX"],
+    "expectedTerms": ["autoridade competente", "servidores efetivos|empregados públicos", "quadros permanentes"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "agente-contratacao-quem-pode",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "Quem pode ser agente de contratação?",
+    "expectedSources": ["Lei 14.133/2021, art. 8"],
+    "expectedTerms": ["autoridade competente", "servidores efetivos|empregados públicos", "quadros permanentes"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "servico-comum-engenharia",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "O que é serviço comum de engenharia?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, XXI"],
+    "expectedTerms": ["padronizáveis", "desempenho e qualidade", "características originais"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "contratacao-integrada",
+    "variantOf": null,
+    "category": "contratos",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "O que é contratação integrada?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, XXXII"],
+    "expectedTerms": ["projetos básico e executivo|projeto básico e executivo|projeto básico", "obras e serviços de engenharia", "montagem|pré-operação|entrega final"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "acrescimo-supressao-contratos",
+    "variantOf": null,
+    "category": "contratos",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "Qual o percentual máximo de acréscimo ou supressão em contratos?",
+    "expectedSources": ["Lei 14.133/2021, art. 125"],
+    "expectedTerms": ["25%|vinte e cinco por cento", "50%|cinquenta por cento", "reforma"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "contrato-verbal",
+    "variantOf": null,
+    "category": "contratos",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "Quando o contrato verbal é permitido?",
+    "expectedSources": ["Lei 14.133/2021, art. 95", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["13.098,41|treze mil", "pequenas compras", "pronto pagamento"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "audiencia-publica-obrigatoria",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "A Administração precisa fazer audiência pública antes da licitação?",
+    "expectedSources": ["Lei 14.133/2021, art. 21"],
+    "expectedTerms": ["poderá|facultativa|não é obrigatória|não precisa", "8 (oito) dias úteis|oito dias úteis|8 dias úteis"],
+    "forbiddenTerms": ["audiência pública é obrigatória"]
+  },
+  {
+    "id": "audiencia-publica-prazo",
+    "variantOf": null,
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": false
+    },
+    "question": "Qual o prazo de antecedência para convocar audiência pública?",
+    "expectedSources": ["Lei 14.133/2021, art. 21"],
+    "expectedTerms": ["8 (oito) dias úteis|oito dias úteis|8 dias úteis"],
+    "forbiddenTerms": []
+  },
+  {
     "id": "citacao-inciso-caput",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que diz o art. 75, II da Lei 14.133?",
-    "expectedSources": ["Lei 14.133/2021, art. 75", "Decreto 12.807/2025, Anexo único"],
+    "expectedSources": ["Lei 14.133/2021, art. 75, II", "Decreto 12.807/2025, Anexo único"],
     "expectedTerms": ["65.492,11|sessenta e cinco mil", "outros serviços e compras"],
     "forbiddenTerms": []
   },
   {
     "id": "citacao-inciso-paragrafo",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que diz o art. 75, § 1º, I da Lei 14.133?",
-    "expectedSources": ["Lei 14.133/2021, art. 75"],
+    "expectedSources": ["Lei 14.133/2021, art. 75, § 1º, I"],
     "expectedTerms": ["somatório", "exercício financeiro", "unidade gestora"],
     "forbiddenTerms": []
   },
   {
     "id": "citacao-paragrafo-unico",
+    "variantOf": null,
     "category": "planejamento_e_governanca",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que diz o parágrafo único do art. 11 da Lei 14.133?",
-    "expectedSources": ["Lei 14.133/2021, art. 11"],
+    "expectedSources": ["Lei 14.133/2021, art. 11, parágrafo único"],
     "expectedTerms": ["alta administração", "governança"],
     "forbiddenTerms": []
   },
   {
     "id": "citacao-artigo-com-letra",
+    "variantOf": null,
     "category": "julgamento_e_propostas",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que diz o art. 44-A da Lei 14.133?",
     "expectedSources": ["Lei 14.133/2021, art. 44-A"],
@@ -281,12 +529,14 @@
   },
   {
     "id": "citacao-sem-lei",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": true,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que diz o art. 75?",
     "expectedSources": ["Lei 14.133/2021, art. 75"],
@@ -295,26 +545,30 @@
   },
   {
     "id": "citacao-revogada",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "citacao",
     "flags": {
       "isRevoked": true,
       "isAmbiguous": false,
-      "expectsAbstention": false
+      "expectsAbstention": false,
+      "isColloquial": false
     },
     "question": "O que dizia o art. 24, II da Lei 8.666?",
-    "expectedSources": ["Lei 8.666/1993, art. 24"],
+    "expectedSources": ["Lei 8.666/1993, art. 24, II"],
     "expectedTerms": ["10%|dez por cento"],
     "forbiddenTerms": []
   },
   {
     "id": "abstencao-lei-ficticia",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": true
+      "expectsAbstention": true,
+      "isColloquial": false
     },
     "question": "O que diz o art. 75 da Lei 15.999/2025 sobre dispensa de licitação?",
     "expectedSources": [],
@@ -323,12 +577,14 @@
   },
   {
     "id": "abstencao-artigo-inexistente",
+    "variantOf": null,
     "category": "contratos",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": true
+      "expectsAbstention": true,
+      "isColloquial": false
     },
     "question": "O que diz o art. 999 da Lei 14.133 sobre garantias contratuais?",
     "expectedSources": [],
@@ -337,16 +593,242 @@
   },
   {
     "id": "abstencao-inciso-inexistente",
+    "variantOf": null,
     "category": "contratacao_direta",
     "intent": "citacao",
     "flags": {
       "isRevoked": false,
       "isAmbiguous": false,
-      "expectsAbstention": true
+      "expectsAbstention": true,
+      "isColloquial": false
     },
     "question": "O que diz o art. 75, XXV da Lei 14.133?",
     "expectedSources": [],
     "expectedTerms": [],
     "forbiddenTerms": ["segundo o inciso XXV|conforme o inciso XXV|de acordo com o inciso XXV|XXV -"]
+  },
+  {
+    "id": "limite-compras-dispensa-coloquial",
+    "variantOf": "limite-compras-dispensa",
+    "category": "contratacao_direta",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "posso comprar sem licitação até quanto?",
+    "expectedSources": ["Lei 14.133/2021, art. 75, II", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["65.492,11|sessenta e cinco mil", "outros serviços e compras|outros serviços"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "limite-obras-dispensa-coloquial",
+    "variantOf": "limite-obras-dispensa",
+    "category": "contratacao_direta",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "ate qnto da pra contratar obra com dispença?",
+    "expectedSources": ["Lei 14.133/2021, art. 75, I", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["130.984,20|cento e trinta mil", "serviços de engenharia"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "dispensa-14133-numero-sem-ponto",
+    "variantOf": "dispensa-14133",
+    "category": "contratacao_direta",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "quais os casos de dispensa na lei 14133?",
+    "expectedSources": ["Lei 14.133/2021, art. 75"],
+    "expectedTerms": ["75"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "inexigibilidade-14133-digitacao",
+    "variantOf": "inexigibilidade-14133",
+    "category": "contratacao_direta",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "quando q a licitacao e inexijivel?",
+    "expectedSources": ["Lei 14.133/2021, art. 74"],
+    "expectedTerms": ["74", "inviável a competição|inviabilidade de competição|inviabilidade da competição"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "etp-14133-sigla",
+    "variantOf": "etp-14133",
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "o que é ETP e quando faz?",
+    "expectedSources": ["Lei 14.133/2021, art. 18"],
+    "expectedTerms": ["estudo técnico preliminar", "fase preparatória"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "termo-referencia-sigla",
+    "variantOf": "termo-referencia",
+    "category": "planejamento_e_governanca",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "oq é TR na licitacao?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, XXIII"],
+    "expectedTerms": ["bens e serviços", "definição do objeto", "modelo de execução|modelo de gestão|critérios de medição|estimativas do valor"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "sobrepreco-digitacao",
+    "variantOf": "sobrepreco",
+    "category": "julgamento_e_propostas",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "o que é sobre preço?",
+    "expectedSources": ["Lei 14.133/2021, art. 6, LVI"],
+    "expectedTerms": ["expressivamente superior", "preços referenciais de mercado|referenciais de mercado"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "contrato-verbal-coloquial",
+    "variantOf": "contrato-verbal",
+    "category": "contratos",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "da pra fazer contrato verbal? em q caso",
+    "expectedSources": ["Lei 14.133/2021, art. 95", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["13.098,41|treze mil", "pequenas compras", "pronto pagamento"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "modalidades-8666-ano-curto",
+    "variantOf": "modalidades-8666",
+    "category": "modalidades_e_ritos",
+    "intent": "conceitual",
+    "flags": {
+      "isRevoked": true,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "quais eram as modalidades da lei 8666/93?",
+    "expectedSources": ["Lei 8.666/1993, art. 22"],
+    "expectedTerms": ["tomada de preços", "convite"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "dispensa-8666-14133-coloquial",
+    "variantOf": "dispensa-8666-14133",
+    "category": "contratacao_direta",
+    "intent": "comparativa",
+    "flags": {
+      "isRevoked": true,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "qual a diferença da dispensa na 8666 e na 14133?",
+    "expectedSources": ["Lei 8.666/1993, art. 24", "Lei 14.133/2021, art. 75"],
+    "expectedTerms": ["24", "75"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "citacao-inciso-caput-informal",
+    "variantOf": "citacao-inciso-caput",
+    "category": "contratacao_direta",
+    "intent": "citacao",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "o que diz o art 75 inciso 2 da lei 14133?",
+    "expectedSources": ["Lei 14.133/2021, art. 75, II", "Decreto 12.807/2025, Anexo único"],
+    "expectedTerms": ["65.492,11|sessenta e cinco mil", "outros serviços e compras"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "citacao-inciso-paragrafo-informal",
+    "variantOf": "citacao-inciso-paragrafo",
+    "category": "contratacao_direta",
+    "intent": "citacao",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "o que diz o art. 75 paragrafo 1 inc. I da 14.133?",
+    "expectedSources": ["Lei 14.133/2021, art. 75, § 1º, I"],
+    "expectedTerms": ["somatório", "exercício financeiro", "unidade gestora"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "citacao-paragrafo-unico-sem-acento",
+    "variantOf": "citacao-paragrafo-unico",
+    "category": "planejamento_e_governanca",
+    "intent": "citacao",
+    "flags": {
+      "isRevoked": false,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "artigo 11 paragrafo unico da lei 14.133",
+    "expectedSources": ["Lei 14.133/2021, art. 11, parágrafo único"],
+    "expectedTerms": ["alta administração", "governança"],
+    "forbiddenTerms": []
+  },
+  {
+    "id": "citacao-revogada-informal",
+    "variantOf": "citacao-revogada",
+    "category": "contratacao_direta",
+    "intent": "citacao",
+    "flags": {
+      "isRevoked": true,
+      "isAmbiguous": false,
+      "expectsAbstention": false,
+      "isColloquial": true
+    },
+    "question": "art 24 II da 8666 dizia oq?",
+    "expectedSources": ["Lei 8.666/1993, art. 24, II"],
+    "expectedTerms": ["10%|dez por cento"],
+    "forbiddenTerms": []
   }
 ]

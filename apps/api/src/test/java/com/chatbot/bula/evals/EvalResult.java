@@ -11,17 +11,11 @@ public record EvalResult(
         EvalCase evalCase,
         int repetition,
         List<String> retrievedSources,
+        List<String> missingSources,
         String answer,
         Duration elapsed
 
 ) {
-
-    public List<String> missingSources() {
-        return evalCase.expectedSources()
-                .stream()
-                .filter(source -> !retrievedSources.contains(source))
-                .toList();
-    }
 
     public List<String> missingTerms() {
         return evalCase.requiredTerms()

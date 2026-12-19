@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 public record EvalCase(
 
         String id,
+        String variantOf,
         String category,
         String intent,
         Flags flags,
@@ -24,6 +25,10 @@ public record EvalCase(
 
     public boolean multiSource() {
         return expectedSources.size() > 1;
+    }
+
+    public boolean isVariant() {
+        return variantOf != null;
     }
 
     public List<String> mandatoryTerms() {
@@ -64,11 +69,13 @@ public record EvalCase(
                 "isRevoked", flags.isRevoked(),
                 "isAmbiguous", flags.isAmbiguous(),
                 "expectsAbstention", flags.expectsAbstention(),
-                "multiSource", multiSource()
+                "isColloquial", flags.isColloquial(),
+                "multiSource", multiSource(),
+                "variantOf", isVariant() ? variantOf : ""
         );
     }
 
-    public record Flags(boolean isRevoked, boolean isAmbiguous, boolean expectsAbstention) {
+    public record Flags(boolean isRevoked, boolean isAmbiguous, boolean expectsAbstention, boolean isColloquial) {
     }
 
 }

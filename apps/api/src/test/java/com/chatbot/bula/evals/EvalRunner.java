@@ -1,6 +1,9 @@
 package com.chatbot.bula.evals;
 
 import com.chatbot.bula.domains.message.dtos.MessageResponse;
+import com.chatbot.bula.rag.CitationParser;
+import com.chatbot.bula.rag.LegalReferences;
+import io.micrometer.observation.ObservationRegistry;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.baggage.Baggage;
 import io.opentelemetry.api.trace.Span;
@@ -12,9 +15,11 @@ import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import io.opentelemetry.context.propagation.TextMapPropagator;
 import io.opentelemetry.context.propagation.TextMapSetter;
+import org.springframework.ai.document.Document;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,6 +29,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class EvalRunner {
@@ -37,6 +43,8 @@ public class EvalRunner {
     private final TextMapPropagator propagator;
     private final Tracer tracer;
     private final Langfuse langfuse;
+    private final ChatRequests chatRequests = new ChatRequests();
+    private final ExpectedSources expectedSources;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     public EvalRunner(ApplicationContext context, Langfuse langfuse) {
@@ -52,6 +60,11 @@ public class EvalRunner {
         this.propagator = openTelemetry.getPropagators().getTextMapPropagator();
         this.tracer = openTelemetry.getTracer("evals");
         this.langfuse = langfuse;
+        this.expectedSources = new ExpectedSources(context.getBean(LegalReferences.class), context.getBean(CitationParser.class));
+
+        context.getBean(ObservationRegistry.class)
+                .observationConfig()
+                .observationHandler(chatRequests);
     }
 
     public void warmUp(EvalCase evalCase) {
@@ -83,16 +96,16 @@ public class EvalRunner {
     private EvalResult answer(EvalCase evalCase, int repetition) {
         Instant start = Instant.now();
 
-        byte[] stream = restClient.post()
+        ResponseEntity<byte[]> response = restClient.post()
                 .uri("/first-message")
                 .headers(headers -> propagator.inject(Context.current(), headers, HEADERS))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.TEXT_EVENT_STREAM)
                 .body(Map.of("message", evalCase.question()))
                 .retrieve()
-                .body(byte[].class);
+                .toEntity(byte[].class);
 
-        List<MessageResponse> messages = messagesOf(new String(stream, StandardCharsets.UTF_8));
+        List<MessageResponse> messages = messagesOf(new String(response.getBody(), StandardCharsets.UTF_8));
 
         String answer = messages.stream()
                 .map(MessageResponse::content)
@@ -101,7 +114,11 @@ public class EvalRunner {
         List<String> sources = messages.get(messages.size() - 1)
                 .sources();
 
-        return new EvalResult(evalCase, repetition, sources, answer, Duration.between(start, Instant.now()));
+        UUID chatId = UUID.fromString(response.getHeaders().getFirst("X-Chat-Id"));
+        List<Document> passages = chatRequests.passagesOf(chatId);
+        List<String> missingSources = expectedSources.missingIn(passages, evalCase.expectedSources());
+
+        return new EvalResult(evalCase, repetition, sources, missingSources, answer, Duration.between(start, Instant.now()));
     }
 
     private List<MessageResponse> messagesOf(String stream) {
